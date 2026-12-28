@@ -4,68 +4,94 @@
 // Propriétaire : Adam BAJIC. Utilisés par Adam ET par Valentin : ne pas changer
 // les signatures sans prévenir l'autre (README §7).
 
+const crypto = require('node:crypto');
 const bcrypt = require('bcrypt');
 
 // Coût bcrypt. 12 est un compromis raisonnable ; ne pas descendre en dessous.
 const COUT_BCRYPT = 12;
 
+const LONGUEUR_MINIMALE = 10;
+
 /**
- * TODO(Adam BAJIC) — Q3
- * Entrée  : motDePasse (any, en pratique la valeur brute du formulaire)
- * Sortie  : { valide: boolean, message: string|null } — message prêt à afficher.
- * Règle   : au moins 10 caractères, dont au moins 1 chiffre.
- * À faire : refuser null/undefined, compter les caractères, chercher un chiffre.
- * Piège   : ne pas utiliser de regex qui compte les octets ; rester simple.
+ * Q3 — Vérifie qu'un mot de passe respecte la règle de la cliente :
+ * au moins 10 caractères, dont au moins un chiffre.
  * @param {string} motDePasse
- * @returns {{ valide: boolean, message: string|null }}
+ * @returns {{ valide: boolean, message: string|null }} message prêt à afficher
  */
 function validerMotDePasse(motDePasse) {
-  // TODO(Adam BAJIC, Q3) : implémentation à écrire.
-  void motDePasse;
-  return undefined;
+  if (typeof motDePasse !== 'string' || motDePasse.length === 0) {
+    return { valide: false, message: 'Le mot de passe est obligatoire.' };
+  }
+
+  // [...chaine] compte les caractères (points de code), pas les octets.
+  const caracteres = [...motDePasse];
+  const tropCourt = caracteres.length < LONGUEUR_MINIMALE;
+  const sansChiffre = !/[0-9]/.test(motDePasse);
+
+  if (tropCourt && sansChiffre) {
+    return {
+      valide: false,
+      message:
+        'Le mot de passe doit contenir au moins 10 caractères et au moins un chiffre.',
+    };
+  }
+  if (tropCourt) {
+    return { valide: false, message: 'Le mot de passe doit contenir au moins 10 caractères.' };
+  }
+  if (sansChiffre) {
+    return { valide: false, message: 'Le mot de passe doit contenir au moins un chiffre.' };
+  }
+  return { valide: true, message: null };
 }
 
 /**
- * TODO(Adam BAJIC) — Q3 (utilisé par Q2, Q5, Q13, Q15, Q19)
- * Entrée  : motDePasse (string en clair)
- * Sortie  : Promise<string> — hash bcrypt salé, à stocker dans utilisateurs.mot_de_passe_hash
- * Piège   : bcrypt tronque au-delà de 72 octets ; ne jamais logger l'entrée.
+ * Q3 — Hache le mot de passe avec bcrypt (sel inclus), coût 12.
  * @param {string} motDePasse
- * @returns {Promise<string>}
+ * @returns {Promise<string>} hash bcrypt à stocker dans utilisateurs.mot_de_passe_hash
  */
 async function hacherMotDePasse(motDePasse) {
-  // TODO(Adam BAJIC, Q3) : bcrypt.hash(motDePasse, COUT_BCRYPT). Ne pas renvoyer le clair.
-  void motDePasse;
+  return bcrypt.hash(String(motDePasse), COUT_BCRYPT);
 }
 
 /**
- * TODO(Adam BAJIC) — Q3, Q7, Q13
- * Entrée  : motDePasse (string en clair), hash (string bcrypt stocké en base)
- * Sortie  : Promise<boolean> — true si le mot de passe correspond au hash.
- * Piège   : si le hash est absent/invalide, renvoyer false sans lever d'exception.
+ * Q3, Q7, Q13 — Compare un mot de passe en clair à un hash bcrypt.
+ * Ne lève jamais d'exception : un hash absent ou invalide donne false.
  * @param {string} motDePasse
  * @param {string} hash
  * @returns {Promise<boolean>}
  */
 async function verifierMotDePasse(motDePasse, hash) {
-  // TODO(Adam BAJIC, Q3) : bcrypt.compare, avec try/catch.
-  void motDePasse;
-  void hash;
+  if (typeof motDePasse !== 'string' || typeof hash !== 'string' || hash.length === 0) {
+    return false;
+  }
+  try {
+    return await bcrypt.compare(motDePasse, hash);
+  } catch {
+    return false;
+  }
+}
+
+// Hash leurre (Q7) : calculé une seule fois, jamais avec une entrée utilisateur.
+// Il permet à la connexion d'appeler bcrypt même quand l'email est inconnu,
+// pour que le temps de réponse ne révèle pas l'existence du compte.
+let hashFacticeMemorise = null;
+
+function calculerHashFactice() {
+  // Valeur jetable aléatoire : personne ne connaît le mot de passe correspondant.
+  const valeurJetable = crypto.randomBytes(32).toString('hex');
+  return bcrypt.hashSync(valeurJetable, COUT_BCRYPT);
 }
 
 /**
- * TODO(Adam BAJIC) — Q7
- * Entrée  : aucune
- * Sortie  : string — un hash bcrypt « leurre » (d'un mot de passe aléatoire jetable).
- * Rôle    : permettre à la connexion de toujours appeler verifierMotDePasse,
- *           même quand l'email est inconnu, pour que le temps de réponse soit
- *           identique dans les deux cas (discrétion).
- * Piège   : ne pas calculer ce hash à chaque requête (coût), le calculer une fois
- *           au chargement du module OU fournir un hash constant écrit ici.
+ * Q7 — Hash bcrypt « leurre » pour la connexion quand l'email est inconnu.
+ * Le premier appel calcule le hash (environ 300 ms), les suivants le réutilisent.
  * @returns {string}
  */
 function hashFactice() {
-  // TODO(Adam BAJIC, Q7) : à implémenter.
+  if (hashFacticeMemorise === null) {
+    hashFacticeMemorise = calculerHashFactice();
+  }
+  return hashFacticeMemorise;
 }
 
 module.exports = {

@@ -12,77 +12,100 @@ const pool = require('../db');
 // donc userId est accessible via sess ->> 'userId'.
 
 /**
- * TODO(Adam BAJIC) — Q7, Q8, Q12
- * Entrée  : req (objet requête Express, avec req.session déjà initialisée)
- * Sortie  : Promise<void> — résolue quand la nouvelle session est prête.
- * Effet   : régénère l'identifiant de session (anti-fixation) en conservant
- *           l'utilisateur à reconnecter (à recopier explicitement après
- *           régénération, puisqu'Express vide la session).
- * Piège   : ne PAS copier tout l'ancien contenu ; uniquement userId.
+ * Q7, Q8, Q12 — Régénère l'identifiant de session (anti-fixation).
+ * Le contenu utile (userId, retour) est recopié explicitement : Express vide la
+ * session lors de la régénération et il ne faut PAS recopier le reste.
  * @param {import('express').Request} req
  * @returns {Promise<void>}
  */
-async function regenererSession(req) {
-  // TODO(Adam BAJIC, Q7/Q8) : req.session.regenerate(...) promisifié.
-  void req;
+function regenererSession(req) {
+  return new Promise((resolve, reject) => {
+    const session = req.session;
+    const userId = session ? session.userId : undefined;
+    const retour = session ? session.retour : undefined;
+
+    req.session.regenerate((erreur) => {
+      if (erreur) {
+        reject(erreur);
+        return;
+      }
+      if (userId !== undefined) {
+        req.session.userId = userId;
+      }
+      if (retour !== undefined) {
+        req.session.retour = retour;
+      }
+      resolve();
+    });
+  });
 }
 
 /**
- * TODO(Adam BAJIC) — Q12
- * Entrée  : req
- * Sortie  : Promise<void> — session détruite côté serveur (ligne supprimée),
- *           cookie effacé par la route.
- * Piège   : req.session.destroy() seul ne suffit pas si on oublie d'effacer le
- *           cookie ; prévoir aussi res.clearCookie(config.session.nomCookie).
+ * Q12 — Détruit la session côté serveur (la ligne disparaît de la table).
+ * Le cookie est effacé par la route (res.clearCookie), avec les mêmes attributs.
  * @param {import('express').Request} req
  * @returns {Promise<void>}
  */
-async function detruireSession(req) {
-  // TODO(Adam BAJIC, Q12) : req.session.destroy(...) promisifié.
-  void req;
+function detruireSession(req) {
+  return new Promise((resolve, reject) => {
+    if (!req.session) {
+      resolve();
+      return;
+    }
+    req.session.destroy((erreur) => {
+      if (erreur) {
+        reject(erreur);
+        return;
+      }
+      resolve();
+    });
+  });
 }
 
 /**
- * TODO(Adam BAJIC) — Q14 (appelée par Valentin)
- * Entrée  : utilisateurId (number), sidCourant (string, req.sessionID)
- * Sortie  : Promise<number> — nombre de sessions supprimées.
- * Effet   : DELETE FROM "session" WHERE (sess->>'userId') = $1 AND sid <> $2.
- * Piège   : comparer userId en texte ($1::text), ne jamais supprimer la session
- *           courante (l'utilisateur doit rester connecté sur son appareil).
+ * Q14 — Ferme toutes les sessions d'un utilisateur SAUF la session courante.
  * @param {number} utilisateurId
- * @param {string} sidCourant
- * @returns {Promise<number>}
+ * @param {string} sidCourant req.sessionID
+ * @returns {Promise<number>} nombre de sessions supprimées
  */
 async function fermerAutresSessions(utilisateurId, sidCourant) {
-  // TODO(Adam BAJIC, Q14) : DELETE ... ; renvoyer rowCount.
-  void utilisateurId;
-  void sidCourant;
+  const resultat = await pool.query(
+    `DELETE FROM "session"
+      WHERE (sess ->> 'userId') = $1::text
+        AND sid <> $2`,
+    [String(utilisateurId), String(sidCourant)]
+  );
+  return resultat.rowCount;
 }
 
 /**
- * TODO(Adam BAJIC) — Q19 (appelée par Valentin)
- * Entrée  : utilisateurId (number)
- * Sortie  : Promise<number> — nombre de sessions supprimées.
- * Effet   : DELETE FROM "session" WHERE (sess->>'userId') = $1.
+ * Q19 — Ferme toutes les sessions d'un utilisateur (y compris la session courante).
  * @param {number} utilisateurId
- * @returns {Promise<number>}
+ * @returns {Promise<number>} nombre de sessions supprimées
  */
 async function fermerToutesLesSessions(utilisateurId) {
-  // TODO(Adam BAJIC, Q19) : DELETE ... ; renvoyer rowCount.
-  void utilisateurId;
+  const resultat = await pool.query(
+    `DELETE FROM "session"
+      WHERE (sess ->> 'userId') = $1::text`,
+    [String(utilisateurId)]
+  );
+  return resultat.rowCount;
 }
 
 /**
- * TODO(Adam BAJIC) — Q9, Q10 (utile aux tests croisés)
- * Entrée  : utilisateurId (number)
- * Sortie  : Promise<number> — nombre de sessions non expirées de cet utilisateur.
- * Effet   : SELECT count(*) FROM "session" WHERE (sess->>'userId') = $1 AND expire > now().
+ * Q9, Q10 — Compte les sessions non expirées d'un utilisateur (tests croisés).
  * @param {number} utilisateurId
  * @returns {Promise<number>}
  */
 async function compterSessionsActives(utilisateurId) {
-  // TODO(Adam BAJIC, Q9/Q10) : SELECT count(*) ...
-  void utilisateurId;
+  const { rows } = await pool.query(
+    `SELECT count(*)::int AS nombre
+       FROM "session"
+      WHERE (sess ->> 'userId') = $1::text
+        AND expire > now()`,
+    [String(utilisateurId)]
+  );
+  return rows[0].nombre;
 }
 
 module.exports = {
