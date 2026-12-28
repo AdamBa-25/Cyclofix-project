@@ -1,0 +1,24 @@
+<section class="carte">
+  <h1>Créer un compte</h1>
+
+  <%#
+    TODO(Adam BAJIC, Q2, Q3, Q4, Q5)
+    Formulaire à écrire. Champs attendus, tous obligatoires :
+      - prenom, nom, email ;
+      - motDePasse, confirmationMotDePasse (10 caractères dont 1 chiffre).
+    En cas d'erreur : conserver prenom, nom, email ; vider les mots de passe.
+    Message exact du doublon : « Un compte existe déjà avec cet email. »
+    Après succès : le client est connecté et arrive sur /espace.
+  %>
+  <div class="todo">
+    <p><strong>TODO(Adam BAJIC)</strong> — formulaire d’inscription à construire (Q1 à Q5).</p>
+    <p>Champs prévus : prénom, nom, email, mot de passe, confirmation du mot de passe.</p>
+  </div>
+
+  <form method="post" action="/inscription" novalidate>
+    <%# Les champs seront ajoutés par Adam. Aucun champ pour l'instant. %>
+    <button type="submit" class="bouton" disabled>Créer mon compte (à faire)</button>
+  </form>
+
+  <p>Déjà un compte ? <a href="/connexion">Se connecter</a></p>
+</section>

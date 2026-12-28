@@ -1,0 +1,208 @@
+/* Cyclo'Fix — styles minimaux, lisibles sur téléphone.
+   Propriétaire : Adam BAJIC (Valentin peut réutiliser les classes existantes
+   sans modifier ce fichier ; toute évolution passe par une PR relue). */
+
+:root {
+  --fond: #f6f5f1;
+  --carte: #ffffff;
+  --texte: #1f2328;
+  --texte-doux: #5b626b;
+  --bordure: #d6d3ca;
+  --accent: #1f6f4a;
+  --accent-fonce: #145034;
+  --alerte: #a3231b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent-fonce);
+}
+
+/* En-tête et menu */
+.entete {
+  background: var(--accent);
+  color: #fff;
+}
+
+.navigation {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.marque {
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+
+.liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  align-items: center;
+}
+
+.liens a {
+  color: #fff;
+}
+
+.en-ligne {
+  display: inline;
+  margin: 0;
+}
+
+.bouton-lien {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Contenu */
+.conteneur {
+  flex: 1;
+  width: 100%;
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.carte {
+  background: var(--carte);
+  border: 1px solid var(--bordure);
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin-top: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Boutons */
+.bouton {
+  display: inline-block;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.35rem;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bouton:hover {
+  background: var(--accent-fonce);
+}
+
+.bouton.secondaire {
+  background: transparent;
+  color: var(--accent-fonce);
+}
+
+.bouton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Formulaires (à utiliser par les deux) */
+label {
+  display: block;
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+input {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  margin-top: 0.25rem;
+  border: 1px solid var(--bordure);
+  border-radius: 0.35rem;
+  font: inherit;
+  background: #fff;
+}
+
+.erreur {
+  color: var(--alerte);
+}
+
+/* Blocs TODO et messages */
+.todo {
+  border-left: 4px solid #c9a227;
+  background: #fff8dc;
+  padding: 0.5rem 0.75rem;
+  margin: 1rem 0;
+}
+
+.message {
+  border-left: 4px solid var(--accent);
+  background: #eaf5ef;
+  padding: 0.5rem 0.75rem;
+}
+
+.pied {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1rem;
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}
+
+.pied p {
+  margin: 0.25rem 0;
+}
+
+.note {
+  font-style: italic;
+}
+
+@media (min-width: 40rem) {
+  .conteneur {
+    padding: 2rem 1rem;
+  }
+
+  .carte {
+    padding: 2rem;
+  }
+}

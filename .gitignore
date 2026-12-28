@@ -1,0 +1,12 @@
+# Dépendances et secrets locaux
+node_modules/
+.env
+
+# Le sujet (cahier des charges + questionnaire) ne doit pas être publié
+sujet/
+
+# Divers
+npm-debug.log*
+yarn-error.log*
+.DS_Store
+coverage/
