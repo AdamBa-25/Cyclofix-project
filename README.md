@@ -3,6 +3,10 @@
 Projet noté R301 — binôme **Adam BAJIC** et **Valentin BEURET**.
 Rendu : **jeudi 31 décembre 2026, 23 h 59**.
 
+- Dépôt GitHub (public) : <https://github.com/AdamBa-25/Cyclofix-project>
+- Clonage : `git clone https://github.com/AdamBa-25/Cyclofix-project.git`
+- Branches de travail : `Adam` et `Val`, fusionnées dans `main` avant le rendu.
+
 > **État du dépôt : squelette uniquement.**
 > Aucune fonctionnalité n’est implémentée. Chaque route métier répond
 > `501` avec le texte `À faire`. Les pages, les formulaires et les services
@@ -68,8 +72,8 @@ et le service PostgreSQL démarre automatiquement.
 ### 2.2 Récupérer le projet
 
 ```bash
-git clone <adresse-du-dépôt>
-cd Cyclo
+git clone https://github.com/AdamBa-25/Cyclofix-project.git
+cd Cyclofix-project
 npm install
 ```
 
@@ -184,7 +188,7 @@ Squelette : toutes les routes répondent 501 « À faire ».
 ## 3. Arborescence commentée
 
 ```text
-Cyclo/
+Cyclofix-project/
 ├── package.json                  scripts npm + dépendances
 ├── package-lock.json             versions verrouillées (généré par npm install)
 ├── .env.example                  modèle de configuration, sans secret réel
@@ -247,7 +251,7 @@ Cyclo/
 ```
 
 **Règle d’or :** un fichier appartient à une seule personne (indiquée
-ci-dessus). Si l’autre doit y toucher, il ouvre une branche et une pull request,
+ci-dessus). Si l’autre doit y toucher, il le signale et passe par une pull request,
 et le propriétaire relit.
 
 ---
@@ -1003,32 +1007,55 @@ Ces noms sont un contrat : les vues et les routes doivent les utiliser tels quel
 
 ### 8.1 Mise en place
 
-1. Adam crée le dépôt **public** et ajoute Valentin comme collaborateur
-   (Settings › Collaborators › Add people).
-2. Chacun clone le dépôt et configure son identité :
+1. Le dépôt **public** existe : <https://github.com/AdamBa-25/Cyclofix-project>.
+   Valentin y est ajouté comme collaborateur (Settings › Collaborators › Add people).
+2. Les deux branches de travail existent déjà en local et sur GitHub :
+   `Adam` et `Val`, créées depuis `main`.
+3. Chacun clone le dépôt et configure son identité :
 
 ```bash
+git clone https://github.com/AdamBa-25/Cyclofix-project.git
+cd Cyclofix-project
 git config user.name "Prénom Nom"
 git config user.email "adresse@example.fr"
 ```
 
-3. Vérifier que `node_modules/`, `.env` et `sujet/` ne sont jamais suivis :
+4. Vérifier que `node_modules/`, `.env` et `sujet/` ne sont jamais suivis :
 
 ```bash
 git status --ignored
 ```
 
-### 8.2 Une branche par fonctionnalité
+### 8.2 Deux branches, une par personne
+
+Le principe est volontairement simple : **une branche par personne**, pas une
+branche par tâche.
 
 ```bash
-git checkout main
-git pull
-git checkout -b feat/inscription        # Adam
-git checkout -b feat/reinitialisation   # Valentin
+# Adam
+git checkout Adam
+
+# Valentin
+git checkout Val
 ```
 
-Nommage : `feat/<sujet>`, `fix/<sujet>`, `docs/<sujet>`.
-Une branche = une tâche de la §6 (A2, V3…). Ne pas mélanger deux tâches.
+Chacun travaille et pousse sur sa branche :
+
+```bash
+git add .
+git commit -m "feat(inscription): valider les champs obligatoires"
+git push
+```
+
+De temps en temps, récupérer ce qui a été fusionné dans `main` :
+
+```bash
+git checkout Adam   # ou Val
+git merge main
+```
+
+Règle : **ne jamais travailler directement sur `main`**. `main` ne reçoit que
+des fusions relues.
 
 ### 8.3 Commits réguliers
 
@@ -1045,19 +1072,34 @@ docs(swagger): décrire /api/comptoir/code
 - ne jamais commiter `.env`, un mot de passe réel, `node_modules/` ou `sujet/` ;
 - commiter au moins une fois par demi-journée travaillée.
 
-### 8.4 Pull requests relues par l’autre
+### 8.4 Fusion dans `main` et relecture
 
-1. Pousser la branche : `git push -u origin feat/inscription`.
-2. Ouvrir une pull request vers `main`, avec une description courte :
-   ce qui est fait, ce qui reste, comment tester.
+Aux points d’intégration (voir §9), et au plus tard avant le rendu :
+
+1. Pousser sa branche : `git push`.
+2. Ouvrir une pull request `Adam → main` ou `Val → main`, avec une description
+   courte : ce qui est fait, ce qui reste, comment tester.
 3. **L’autre personne relit** : au moins un commentaire ou une approbation ;
    elle vérifie les pièges de sécurité listés dans la tâche.
-4. Corriger, puis fusionner (squash ou merge, au choix, mais rester cohérent).
-5. Supprimer la branche après fusion.
+4. Corriger, puis fusionner sur GitHub (bouton **Merge pull request**).
+5. Récupérer la fusion en local : `git checkout main && git pull`.
 
-Interdiction de pousser directement sur `main` après la mise en place du
-squelette. Si un conflit apparaît, c’est le signe que deux personnes ont touché
-le même fichier : revoir la répartition.
+Avant le rendu, les deux branches doivent être fusionnées dans `main` :
+
+```bash
+git checkout main
+git pull
+git merge Adam -m "merge: partie Adam"
+git merge Val -m "merge: partie Valentin"
+git push
+```
+
+Si un conflit apparaît, c’est le signe que deux personnes ont touché le même
+fichier : le résoudre ensemble, puis relancer `npm start` et vérifier
+`/api-docs` avant de pousser.
+
+Historique attendu sur GitHub : `main`, `Adam` et `Val`, avec des commits des
+deux personnes et des pull requests fusionnées.
 
 ---
 
@@ -1065,7 +1107,7 @@ le même fichier : revoir la répartition.
 
 | Date | Matin | Après-midi | Soir |
 |---|---|---|---|
-| **lundi 28** | Lire les deux documents, créer le dépôt, ajouter le collaborateur, installer la base | Vérifier le squelette, ouvrir les branches `feat/inscription` (Adam) et `feat/codes` (Valentin) | A1 (services partagés) livré par Adam ; V3 (demande de code) commencé |
+| **lundi 28** | Lire les deux documents, dépôt prêt, base installée | Vérifier le squelette, créer les branches `Adam` et `Val` | A1 (services partagés) livré par Adam ; V3 (demande de code) commencé |
 | **mardi 29** | Adam : A2 + A3 ; Valentin : V3 + V5 | **Première intégration à 14 h** : fusionner les branches qui compilent, vérifier `/api-docs` | Adam : A5 + A6 ; Valentin : V4 ; **intégration à 18 h** |
 | **mercredi 30** | **Tests croisés** : Valentin teste A2/A3/A6, Adam teste V1/V4/V5 | Corriger les écarts, A8 (CSRF), V2, documentation Swagger complète | Adam : A9 (seed) ; Valentin : V6 ; relire les pull requests |
 | **jeudi 31** | **Marge** : tests de sécurité (messages, temps, sessions, redirections) | Finaliser le README (§4, §5), vérifier l’installation depuis zéro | Dernière vérification, dépôt public, lien sur la plateforme **avant 23 h 59** |
@@ -1083,7 +1125,7 @@ Points de contrôle :
 Test d’installation finale (à refaire sur un dossier propre, sans `.env`) :
 
 ```bash
-git clone <adresse-du-dépôt> /tmp/verif-cyclo
+git clone https://github.com/AdamBa-25/Cyclofix-project.git /tmp/verif-cyclo
 cd /tmp/verif-cyclo
 npm install
 cp .env.example .env      # puis renseigner les 4 variables
