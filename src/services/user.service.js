@@ -7,73 +7,86 @@
 const pool = require('../db');
 
 /**
- * TODO(Adam BAJIC) — Q1
- * Entrée  : email (any)
- * Sortie  : string — email sans espaces autour, en minuscules.
- * Rôle    : toute recherche/écriture d'email passe par ici (Paul.Martin@ = paul.martin@).
+ * Q1 — Normalise un email : sans espaces autour, en minuscules.
+ * Accepte null/undefined sans planter (renvoie alors une chaîne vide).
  * @param {string} email
  * @returns {string}
  */
 function normaliserEmail(email) {
-  // TODO(Adam BAJIC, Q1) : trim + toLowerCase, accepter null sans planter.
-  void email;
+  if (typeof email !== 'string') {
+    return '';
+  }
+  return email.trim().toLowerCase();
 }
 
 /**
- * TODO(Adam BAJIC) — Q1, Q4, Q7
- * Entrée  : email (string brut)
- * Sortie  : Promise<object|null> — { id, prenom, nom, email, mot_de_passe_hash, cree_le }
- *           ou null si aucun compte.
- * Piège   : ne jamais exposer le hash au-delà des services.
+ * Q1, Q4, Q7 — Cherche un compte par email (insensible à la casse).
  * @param {string} email
- * @returns {Promise<object|null>}
+ * @returns {Promise<object|null>} ligne complète AVEC mot_de_passe_hash, ou null
  */
 async function trouverParEmail(email) {
-  // TODO(Adam BAJIC, Q1) : SELECT ... WHERE email = $1 (email normalisé).
+  const emailNormalise = normaliserEmail(email);
+  if (emailNormalise === '') {
+    return null;
+  }
+  const { rows } = await pool.query(
+    `SELECT id, prenom, nom, email, mot_de_passe_hash, cree_le
+       FROM utilisateurs
+      WHERE email = $1`,
+    [emailNormalise]
+  );
+  return rows[0] || null;
 }
 
 /**
- * TODO(Adam BAJIC) — Q6, Q8
- * Entrée  : id (number)
- * Sortie  : Promise<object|null> — { id, prenom, nom, email, cree_le }
- *           (sans le hash).
+ * Q6, Q8 — Cherche un compte par identifiant, SANS le hash (usage : session).
  * @param {number} id
- * @returns {Promise<object|null>}
+ * @returns {Promise<object|null>} { id, prenom, nom, email, cree_le } ou null
  */
 async function trouverParId(id) {
-  // TODO(Adam BAJIC, Q6) : SELECT id, prenom, nom, email, cree_le FROM utilisateurs WHERE id = $1.
+  if (id === null || id === undefined || Number.isNaN(Number(id))) {
+    return null;
+  }
+  const { rows } = await pool.query(
+    `SELECT id, prenom, nom, email, cree_le
+       FROM utilisateurs
+      WHERE id = $1`,
+    [id]
+  );
+  return rows[0] || null;
 }
 
 /**
- * TODO(Adam BAJIC) — Q2, Q4, Q5
- * Entrée  : { prenom, nom, email, motDePasseHash } (email déjà normalisé ou non)
- * Sortie  : Promise<object> — la ligne créée (id, prenom, nom, email, cree_le), sans hash.
- * Effet   : INSERT dans utilisateurs.
- * Erreur  : rejette une erreur PostgreSQL dont code === '23505' si l'email existe
- *           déjà (contrainte utilisateurs_email_unique). La route traduit en Q4.
- * Piège   : ne pas faire « SELECT puis INSERT » (course entre deux inscriptions) :
- *           laisser la contrainte UNIQUE trancher.
+ * Q2, Q4, Q5 — Crée un compte. Laisse la contrainte UNIQUE trancher les doublons
+ * (pas de SELECT préalable : deux inscriptions simultanées resteraient possibles).
  * @param {{ prenom: string, nom: string, email: string, motDePasseHash: string }} donnees
- * @returns {Promise<object>}
+ * @returns {Promise<object>} { id, prenom, nom, email, cree_le }
+ * @throws erreur PostgreSQL code '23505' si l'email existe déjà
  */
-async function creerUtilisateur(donnees) {
-  // TODO(Adam BAJIC, Q2/Q4/Q5) : INSERT ... RETURNING.
-  void donnees;
+async function creerUtilisateur({ prenom, nom, email, motDePasseHash }) {
+  const { rows } = await pool.query(
+    `INSERT INTO utilisateurs (prenom, nom, email, mot_de_passe_hash)
+          VALUES ($1, $2, $3, $4)
+       RETURNING id, prenom, nom, email, cree_le`,
+    [prenom, nom, normaliserEmail(email), motDePasseHash]
+  );
+  return rows[0];
 }
 
 /**
- * TODO(Adam BAJIC) — Q13, Q14, Q19 (appelée aussi par Valentin)
- * Entrée  : id (number), motDePasseHash (string)
- * Sortie  : Promise<boolean> — true si une ligne a été mise à jour.
- * Effet   : UPDATE utilisateurs SET mot_de_passe_hash = $2 WHERE id = $1.
+ * Q13, Q14, Q19 — Remplace le hash du mot de passe d'un compte.
  * @param {number} id
  * @param {string} motDePasseHash
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean>} true si une ligne a été mise à jour
  */
 async function mettreAJourMotDePasse(id, motDePasseHash) {
-  // TODO(Adam BAJIC, Q13) : UPDATE ... ; renvoyer rowCount === 1.
-  void id;
-  void motDePasseHash;
+  const resultat = await pool.query(
+    `UPDATE utilisateurs
+        SET mot_de_passe_hash = $2
+      WHERE id = $1`,
+    [id, motDePasseHash]
+  );
+  return resultat.rowCount === 1;
 }
 
 module.exports = {

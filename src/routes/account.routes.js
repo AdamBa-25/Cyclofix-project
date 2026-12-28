@@ -4,19 +4,27 @@
 // Propriétaire : Adam BAJIC.
 
 const express = require('express');
-const { aFaire } = require('../middlewares/notImplemented');
+const { exigerConnexion } = require('../middlewares/auth.middleware');
 
 const router = express.Router();
 
+// Q6 : date de création lisible en français, sans dépendance supplémentaire.
+const formateurDate = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'long',
+  timeZone: 'Europe/Paris',
+});
+
 /**
- * TODO(Adam BAJIC) — Q6, Q8, Q10, Q20
- * Entrée  : GET /espace (protégé par exigerConnexion).
- * Sortie  : rendu de views/espace.ejs avec prenom, nom, email, cree_le (date
- *           lisible en français) ; liens vers /mot-de-passe et bouton de déconnexion.
- * Piège   : ne jamais transmettre mot_de_passe_hash ni l'id de session à la vue ;
- *           envoyer Cache-Control: no-store pour empêcher le retour arrière après
- *           déconnexion (Q12).
+ * GET /espace — Q6, Q8, Q10, Q20.
+ * Page protégée : exigerConnexion a déjà chargé req.utilisateur et posé no-store.
  */
-router.get('/espace', aFaire());
+router.get('/espace', exigerConnexion, (req, res) => {
+  const utilisateur = req.utilisateur;
+  res.render('layout', {
+    contenu: 'espace',
+    titre: 'Mon compte',
+    dateCreation: formateurDate.format(utilisateur.cree_le),
+  });
+});
 
 module.exports = router;

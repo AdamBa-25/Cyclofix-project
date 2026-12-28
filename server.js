@@ -20,7 +20,7 @@ async function demarrer() {
   const serveur = app.listen(config.port, () => {
     console.log(`Cyclo’Fix — serveur démarré sur http://localhost:${config.port}`);
     console.log(`Documentation : http://localhost:${config.port}/api-docs`);
-    console.log('Squelette : toutes les routes répondent 501 « À faire ».');
+    console.log('Partie comptes (Adam) : opérationnelle. Pages de mot de passe : 501 « À faire ».');
   });
 
   const arreter = () => {

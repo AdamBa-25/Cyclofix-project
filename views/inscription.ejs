@@ -1,23 +1,68 @@
 <section class="carte">
   <h1>Créer un compte</h1>
 
-  <%#
-    TODO(Adam BAJIC, Q2, Q3, Q4, Q5)
-    Formulaire à écrire. Champs attendus, tous obligatoires :
-      - prenom, nom, email ;
-      - motDePasse, confirmationMotDePasse (10 caractères dont 1 chiffre).
-    En cas d'erreur : conserver prenom, nom, email ; vider les mots de passe.
-    Message exact du doublon : « Un compte existe déjà avec cet email. »
-    Après succès : le client est connecté et arrive sur /espace.
-  %>
-  <div class="todo">
-    <p><strong>TODO(Adam BAJIC)</strong> — formulaire d’inscription à construire (Q1 à Q5).</p>
-    <p>Champs prévus : prénom, nom, email, mot de passe, confirmation du mot de passe.</p>
-  </div>
+  <% if (erreurs.global) { %>
+    <p class="erreur" role="alert"><%= erreurs.global %></p>
+  <% } %>
 
   <form method="post" action="/inscription" novalidate>
-    <%# Les champs seront ajoutés par Adam. Aucun champ pour l'instant. %>
-    <button type="submit" class="bouton" disabled>Créer mon compte (à faire)</button>
+    <label for="prenom">Prénom</label>
+    <input
+      id="prenom"
+      name="prenom"
+      type="text"
+      value="<%= valeurs.prenom || '' %>"
+      autocomplete="given-name"
+      required
+    >
+    <% if (erreurs.prenom) { %><p class="erreur"><%= erreurs.prenom %></p><% } %>
+
+    <label for="nom">Nom</label>
+    <input
+      id="nom"
+      name="nom"
+      type="text"
+      value="<%= valeurs.nom || '' %>"
+      autocomplete="family-name"
+      required
+    >
+    <% if (erreurs.nom) { %><p class="erreur"><%= erreurs.nom %></p><% } %>
+
+    <label for="email">Email</label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      value="<%= valeurs.email || '' %>"
+      autocomplete="email"
+      required
+    >
+    <% if (erreurs.email) { %><p class="erreur"><%= erreurs.email %></p><% } %>
+
+    <label for="motDePasse">Mot de passe</label>
+    <input
+      id="motDePasse"
+      name="motDePasse"
+      type="password"
+      autocomplete="new-password"
+      required
+    >
+    <p class="note">Au moins 10 caractères, dont au moins un chiffre.</p>
+    <% if (erreurs.motDePasse) { %><p class="erreur"><%= erreurs.motDePasse %></p><% } %>
+
+    <label for="confirmationMotDePasse">Confirmer le mot de passe</label>
+    <input
+      id="confirmationMotDePasse"
+      name="confirmationMotDePasse"
+      type="password"
+      autocomplete="new-password"
+      required
+    >
+    <% if (erreurs.confirmationMotDePasse) { %>
+      <p class="erreur"><%= erreurs.confirmationMotDePasse %></p>
+    <% } %>
+
+    <p><button type="submit" class="bouton">Créer mon compte</button></p>
   </form>
 
   <p>Déjà un compte ? <a href="/connexion">Se connecter</a></p>

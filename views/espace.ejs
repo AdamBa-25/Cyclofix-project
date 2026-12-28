@@ -1,17 +1,28 @@
 <section class="carte">
   <h1>Mon compte</h1>
 
-  <%#
-    TODO(Adam BAJIC, Q6, Q8, Q12)
-    Page protégée : afficher prenom, nom, email, date de création du compte.
-    Liens : /mot-de-passe (Valentin) et bouton de déconnexion (déjà dans le menu).
-    Ne jamais afficher le hash du mot de passe.
-  %>
-  <div class="todo">
-    <p><strong>TODO(Adam BAJIC)</strong> — espace client à construire (Q6).</p>
-    <p>À afficher : prénom, nom, email, date de création du compte.</p>
-    <p>À ajouter : lien vers le changement de mot de passe.</p>
-  </div>
+  <p class="message">
+    Bonjour <%= utilisateur.prenom %> <%= utilisateur.nom %>, vous êtes connecté.
+  </p>
 
-  <p><a href="/mot-de-passe">Changer mon mot de passe</a> (page à faire)</p>
+  <dl class="infos">
+    <dt>Prénom</dt>
+    <dd><%= utilisateur.prenom %></dd>
+
+    <dt>Nom</dt>
+    <dd><%= utilisateur.nom %></dd>
+
+    <dt>Email</dt>
+    <dd><%= utilisateur.email %></dd>
+
+    <dt>Compte créé le</dt>
+    <dd><%= dateCreation %></dd>
+  </dl>
+
+  <p><a class="bouton secondaire" href="/mot-de-passe">Changer mon mot de passe</a></p>
+
+  <p>
+    Le changement de mot de passe et la réinitialisation par code sont en cours
+    de développement (partie de Valentin).
+  </p>
 </section>

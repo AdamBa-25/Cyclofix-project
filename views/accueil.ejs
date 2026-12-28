@@ -1,16 +1,18 @@
 <section class="carte">
   <h1>Bienvenue chez Cyclo’Fix</h1>
   <p>
-    L’atelier de réparation de vélos à Belfort. Cet espace client permettra bientôt
-    de créer un compte, de se connecter et de gérer son mot de passe.
+    L’atelier de réparation de vélos à Belfort. Cet espace client permet de créer
+    un compte, de se connecter et, bientôt, de gérer son mot de passe.
   </p>
 
-  <%# TODO(Adam BAJIC, Q20) : cette page est statique. Adapter les boutons à l'état
-      de connexion quand chargerUtilisateur sera branché. %>
-  <p class="actions">
-    <a class="bouton" href="/inscription">Créer un compte</a>
-    <a class="bouton secondaire" href="/connexion">Se connecter</a>
-  </p>
-
-  <p class="todo">Page d’accueil — squelette.</p>
+  <% if (utilisateur) { %>
+    <p class="actions">
+      <a class="bouton" href="/espace">Mon compte</a>
+    </p>
+  <% } else { %>
+    <p class="actions">
+      <a class="bouton" href="/inscription">Créer un compte</a>
+      <a class="bouton secondaire" href="/connexion">Se connecter</a>
+    </p>
+  <% } %>
 </section>

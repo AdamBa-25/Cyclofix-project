@@ -1,22 +1,60 @@
 'use strict';
 
-// Jeu de données d'exemple — NON ÉCRIT (à faire par Adam BAJIC).
-// Usage prévu : npm run db:seed
+// Jeu de données d'exemple (Q23).
+// Usage : npm run db:seed
+//
+// Deux comptes clients de démonstration, avec des mots de passe connus et
+// documentés dans le README §4. Le script est idempotent : le relancer ne crée
+// pas de doublons (ON CONFLICT (email) DO NOTHING).
+//
+// Aucune donnée réelle : ce sont des comptes fictifs, et les mots de passe ne
+// sont stockés qu'en hash bcrypt dans la base.
 
-// TODO(Adam BAJIC) — Q23
-// Entrée  : DATABASE_URL dans .env, tables déjà créées (npm run db:init).
-// Sortie  : deux comptes clients d'exemple en base, avec des mots de passe connus
-//           et documentés dans le README §4 ; le script doit pouvoir être relancé
-//           sans créer de doublons (ON CONFLICT (email) DO NOTHING).
-// Étapes  :
-//   1. importer le pool depuis ../src/db.js ;
-//   2. importer hacherMotDePasse depuis ../src/services/password.service.js ;
-//   3. insérer deux utilisateurs avec des emails en MINUSCULES ;
-//   4. afficher un récapitulatif et fermer le pool.
-// Pièges  :
-//   - ne jamais écrire un mot de passe en clair en base ;
-//   - ne pas mettre de vrai secret dans ce fichier (uniquement des comptes de démo) ;
-//   - les mots de passe d'exemple doivent respecter Q3 (10 caractères, 1 chiffre).
+require('dotenv').config({ quiet: true });
 
-console.log('TODO(Adam BAJIC, Q23) : db/seed.js est vide. Aucun compte créé.');
-console.log('Voir README §4 (comptes d’exemple) et le TODO en tête de db/seed.js.');
+const pool = require('../src/db');
+const { hacherMotDePasse } = require('../src/services/password.service');
+
+const COMPTES = [
+  {
+    prenom: 'Paul',
+    nom: 'Martin',
+    email: 'paul.martin@example.fr',
+    motDePasse: 'MotDePasse1',
+  },
+  {
+    prenom: 'Claire',
+    nom: 'Dubois',
+    email: 'claire.dubois@example.fr',
+    motDePasse: 'MotDePasse2',
+  },
+];
+
+async function main() {
+  for (const compte of COMPTES) {
+    const motDePasseHash = await hacherMotDePasse(compte.motDePasse);
+    const resultat = await pool.query(
+      `INSERT INTO utilisateurs (prenom, nom, email, mot_de_passe_hash)
+            VALUES ($1, $2, $3, $4)
+       ON CONFLICT (email) DO NOTHING`,
+      [compte.prenom, compte.nom, compte.email, motDePasseHash]
+    );
+
+    if (resultat.rowCount === 1) {
+      console.log(`[seed] compte créé   : ${compte.email} (mot de passe : ${compte.motDePasse})`);
+    } else {
+      console.log(`[seed] déjà présent  : ${compte.email} (mot de passe inchangé)`);
+    }
+  }
+
+  const { rows } = await pool.query('SELECT count(*)::int AS nombre FROM utilisateurs');
+  console.log(`[seed] ${rows[0].nombre} compte(s) au total dans la table utilisateurs.`);
+}
+
+main()
+  .catch((erreur) => {
+    console.error('Échec de db:seed —', erreur.message);
+    console.error('Vérifiez DATABASE_URL et que les tables existent (npm run db:init).');
+    process.exitCode = 1;
+  })
+  .finally(() => pool.end());

@@ -4,16 +4,17 @@
 // Propriétaire : Adam BAJIC.
 
 const express = require('express');
-const { aFaire } = require('../middlewares/notImplemented');
 
 const router = express.Router();
 
 /**
- * TODO(Adam BAJIC) — Q20
- * Entrée  : requête GET sans paramètre.
- * Sortie  : rendu de views/accueil.ejs dans views/layout.ejs (contenu: 'accueil').
- * À faire : res.render('layout', { contenu: 'accueil', titre: 'Accueil' }).
+ * Q20 — Page d'accueil. Les boutons s'adaptent à l'état de connexion.
  */
-router.get('/', aFaire());
+router.get('/', (req, res) => {
+  res.render('layout', {
+    contenu: 'accueil',
+    titre: 'Accueil',
+  });
+});
 
 module.exports = router;

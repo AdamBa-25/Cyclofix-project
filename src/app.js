@@ -13,6 +13,8 @@ const config = require('./config');
 const pool = require('./db');
 const openapi = require('./swagger');
 const { pageIntrouvable, erreurServeur } = require('./middlewares/error.middleware');
+const { chargerUtilisateur } = require('./middlewares/auth.middleware');
+const { verifierOrigine } = require('./middlewares/csrf.middleware');
 
 const publicRoutes = require('./routes/public.routes');
 const authRoutes = require('./routes/auth.routes');
@@ -69,12 +71,14 @@ app.use(
   })
 );
 
-// TODO(Adam BAJIC) — Q6, Q8 : monter ici chargerUtilisateur (auth.middleware.js)
-// quand il sera écrit, pour alimenter res.locals.utilisateur.
-// TODO(Adam BAJIC) — Q21 : monter ici verifierOrigine (csrf.middleware.js) sur les POST.
-// Ces deux middlewares ne sont volontairement PAS branchés dans le squelette.
+// Q6, Q8, Q20 : alimente res.locals.utilisateur (menu, espace client).
+// Monté juste après la session : aucun accès protégé n'est laissé ouvert.
+app.use(chargerUtilisateur);
 
-// Routes (toutes répondent 501 « À faire » pour l'instant).
+// Q21 : protection CSRF — vérification de l'origine sur chaque POST/PUT/PATCH/DELETE.
+app.use(verifierOrigine);
+
+// Routes. Les pages non écrites répondent encore 501 « À faire ».
 app.use('/', publicRoutes);
 app.use('/', authRoutes);
 app.use('/', accountRoutes);
