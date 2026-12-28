@@ -15,9 +15,10 @@ const openapi = {
     title: 'Cyclo’Fix — API des comptes clients',
     version: '0.1.0',
     description:
-      'Documentation des adresses du serveur. **Ce dépôt est un squelette** : toutes les ' +
-      'routes répondent pour l’instant 501 « À faire ». Les contrats décrits ici sont ' +
-      'l’objectif à implémenter (cahier des charges + questionnaire Q1 à Q23).',
+      'Documentation des adresses du serveur. Les routes de comptes d’Adam sont ' +
+      'implémentées ; celles de Valentin (mots de passe, outil du comptoir) répondent ' +
+      'encore 501 « À faire ». Les contrats décrits ici sont l’objectif à implémenter ' +
+      '(cahier des charges + questionnaire Q1 à Q23).',
   },
   servers: [
     { url: 'http://localhost:3000', description: 'Développement local' },

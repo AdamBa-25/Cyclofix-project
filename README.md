@@ -1,4 +1,4 @@
-# Cyclo’Fix — espace client (squelette)
+# Cyclo’Fix — espace client
 
 Projet noté R301 — binôme **Adam BAJIC** et **Valentin BEURET**.
 Rendu : **jeudi 31 décembre 2026, 23 h 59**.
@@ -7,12 +7,13 @@ Rendu : **jeudi 31 décembre 2026, 23 h 59**.
 - Clonage : `git clone https://github.com/AdamBa-25/Cyclofix-project.git`
 - Branches de travail : `Adam` et `Val`, fusionnées dans `main` avant le rendu.
 
-> **État du dépôt : squelette uniquement.**
-> Aucune fonctionnalité n’est implémentée. Chaque route métier répond
-> `501` avec le texte `À faire`. Les pages, les formulaires et les services
-> sont des emplacements vides, balisés par des `TODO` qui indiquent le
-> responsable, les entrées, la sortie attendue et le numéro de question
-> (Q1 à Q23) du questionnaire.
+> **État du dépôt (28 décembre 2026).**
+> La partie d’**Adam BAJIC** (comptes et connexion, A1 à A9) est terminée et
+> vérifiée : accueil, inscription, connexion, déconnexion, espace client,
+> sessions en base, protection CSRF, comptes d’exemple et documentation Swagger.
+> La partie de **Valentin BEURET** (mots de passe et outil du comptoir, V1 à V6)
+> reste à écrire : ses routes répondent encore `501 À faire` et ses formulaires
+> sont des emplacements balisés par des `TODO`.
 
 ---
 
@@ -149,8 +150,9 @@ psql "postgres://cyclofix:motdepasse_a_changer@localhost:5432/cyclofix" -c "\dt"
 npm run db:seed
 ```
 
-**Pas encore écrit** (`TODO` d’Adam, Q23). Aujourd’hui le script affiche un
-message et ne crée rien. Voir §4.
+Crée (ou retrouve, sans doublon) les deux comptes de démonstration décrits en §4.
+Le script peut être relancé autant de fois que nécessaire : les comptes déjà
+présents ne sont pas modifiés. Voir §4.
 
 ### 2.7 Lancer le serveur
 
@@ -164,11 +166,11 @@ Attendu dans le terminal :
 [postgres] connexion établie.
 Cyclo’Fix — serveur démarré sur http://localhost:3000
 Documentation : http://localhost:3000/api-docs
-Squelette : toutes les routes répondent 501 « À faire ».
 ```
 
-- <http://localhost:3000> : accueil (répond `501 À faire` tant que la route n’est pas écrite) ;
+- <http://localhost:3000> : accueil ;
 - <http://localhost:3000/api-docs> : documentation Swagger ;
+- les pages de mot de passe (partie de Valentin) répondent encore `501 À faire` ;
 - pour développer avec rechargement automatique : `npm run dev` ;
 - arrêter : `Ctrl+C`.
 
@@ -199,7 +201,7 @@ Cyclofix-project/
 ├── db/
 │   ├── schema.sql                tables utilisateurs / codes / session (Adam + Valentin, figé)
 │   ├── init.js                   applique schema.sql (Adam)
-│   └── seed.js                   comptes d’exemple — TODO Adam, Q23
+│   └── seed.js                   deux comptes d’exemple, idempotent (Adam, Q23)
 │
 ├── public/
 │   └── css/
@@ -240,12 +242,13 @@ Cyclofix-project/
     ├── layout.ejs                gabarit commun (titre, menu, contenu, pied)
     ├── menu.ejs                  menu connecté / déconnecté (Q20)
     ├── accueil.ejs               page d’accueil (Adam)
-    ├── inscription.ejs           formulaire vide (Adam)
-    ├── connexion.ejs             formulaire vide (Adam)
+    ├── inscription.ejs           formulaire d’inscription (Adam)
+    ├── connexion.ejs             formulaire de connexion (Adam)
     ├── espace.ejs                espace client (Adam)
     ├── mot-de-passe.ejs          formulaire vide (Valentin)
     ├── mot-de-passe-oublie.ejs   formulaire vide (Valentin)
     ├── mot-de-passe-oublie-code.ejs  formulaire vide (Valentin)
+    ├── erreur-403.ejs            requête refusée par le contrôle CSRF
     ├── erreur-404.ejs            page introuvable
     └── erreur-500.ejs            erreur serveur
 ```
@@ -258,23 +261,21 @@ et le propriétaire relit.
 
 ## 4. Comptes d’exemple
 
-> **À compléter par Adam (Q23) en même temps que `db/seed.js`.**
-
-Deux comptes seront créés par `npm run db:seed`, avec des mots de passe
-respectant Q3 (10 caractères dont 1 chiffre). Remplir ce tableau une fois les
-données réelles choisies :
+Créés par `npm run db:seed` (Q23), avec des mots de passe respectant Q3
+(10 caractères dont 1 chiffre). Emails **en minuscules**, comptes fictifs.
 
 | Prénom | Nom | Email | Mot de passe | Rôle |
 |---|---|---|---|---|
-| TODO | TODO | `todo@example.fr` | TODO | client de démonstration |
-| TODO | TODO | `todo2@example.fr` | TODO | client de démonstration |
+| Paul | Martin | `paul.martin@example.fr` | `MotDePasse1` | client de démonstration |
+| Claire | Dubois | `claire.dubois@example.fr` | `MotDePasse2` | client de démonstration |
 
-Contraintes :
+Contraintes respectées :
 
 - emails **en minuscules** ;
 - pas de vrai secret : uniquement des comptes de démonstration ;
 - mots de passe écrits ici **uniquement** parce que ce sont des comptes fictifs ;
-- le script doit pouvoir être relancé sans créer de doublons.
+- le script peut être relancé sans créer de doublons (`ON CONFLICT (email) DO NOTHING`) ;
+- en base, seuls des hash bcrypt sont stockés, jamais les mots de passe en clair.
 
 ---
 
@@ -307,14 +308,24 @@ Choix déjà fixés par le squelette (à conserver) :
 9. **Configuration par `.env`** uniquement ; aucun secret dans le code, y compris
    la clé du comptoir (Q18).
 
-À compléter / trancher pendant le développement (et à reporter ici) :
+Tranché pendant le développement de la partie d’Adam :
+
+- **date de création** : `Intl.DateTimeFormat('fr-FR', { dateStyle: 'long',
+  timeZone: 'Europe/Paris' })`, par exemple « 28 décembre 2026 » ;
+- **page d’accueil** : texte de présentation + boutons qui suivent l’état de
+  connexion (« Mon compte » si connecté, sinon « Créer un compte » / « Se
+  connecter ») ;
+- **journalisation** : aucune écriture de mot de passe, de hash, de cookie ou
+  de code dans les journaux ; seules les erreurs techniques sont journalisées ;
+- **messages de déconnexion / mot de passe changé** : portés par un paramètre
+  d’URL (`?deconnecte=1`, `?motDePasseChange=1`) et non par la session, car la
+  session est détruite au moment de la redirection (Q12, Q19) ;
+- **doublon à l’inscription** : réponse `409` avec le message exact de Q4.
+
+Encore à trancher (partie de Valentin) :
 
 - message et statut HTTP exacts pour un mot de passe actuel faux (Q13) ;
-- faut-il refuser un nouveau mot de passe identique à l’ancien ? (non demandé) ;
-- format d’affichage de la date de création du compte (français, fuseau
-  `Europe/Paris`) ;
-- contenu exact de la page d’accueil ;
-- politique de journalisation (aucun email, aucun code, aucun mot de passe).
+- faut-il refuser un nouveau mot de passe identique à l’ancien ? (non demandé).
 
 ---
 
@@ -337,6 +348,11 @@ Les deux relisent les pull requests de l’autre. Les tests croisés (§9) sont
 faits par la personne qui n’a pas écrit la fonctionnalité.
 
 ### 6.1 Partie Adam BAJIC — comptes et connexion
+
+> **Avancement : A1 à A9 terminées et vérifiées le 28 décembre 2026.** Les cases
+> ci-dessous sont cochées après tests manuels (curl, base PostgreSQL recréée).
+> Valentin peut s’appuyer sur `password.service.js`, `user.service.js`,
+> `session.service.js` et `exigerConnexion` (signatures inchangées, §7.2).
 
 #### A1. Services partagés : validation et hachage du mot de passe
 
@@ -366,12 +382,12 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] `validerMotDePasse` refuse 9 caractères, accepte 10 caractères dont 1 chiffre
-- [ ] `hacherMotDePasse` produit des hash différents pour le même mot de passe (sel)
-- [ ] `verifierMotDePasse` renvoie `true` pour le bon mot de passe, `false` sinon
-- [ ] `verifierMotDePasse` renvoie `false` sans planter si le hash est `null`
-- [ ] `hashFactice()` renvoie un hash valide et n’est pas recalculé à chaque appel
-- [ ] aucun `console.log` ne contient de mot de passe
+- [x] `validerMotDePasse` refuse 9 caractères, accepte 10 caractères dont 1 chiffre
+- [x] `hacherMotDePasse` produit des hash différents pour le même mot de passe (sel)
+- [x] `verifierMotDePasse` renvoie `true` pour le bon mot de passe, `false` sinon
+- [x] `verifierMotDePasse` renvoie `false` sans planter si le hash est `null`
+- [x] `hashFactice()` renvoie un hash valide et n’est pas recalculé à chaque appel
+- [x] aucun `console.log` ne contient de mot de passe
 
 #### A2. Inscription
 
@@ -408,15 +424,15 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] les 5 champs vides affichent 5 messages distincts
-- [ ] un mot de passe de 9 caractères est refusé, un de 10 avec 1 chiffre accepté
-- [ ] deux mots de passe différents sont refusés
-- [ ] `Paul.Martin@Example.fr` puis `paul.martin@example.fr` → doublon refusé
-- [ ] le message du doublon est exactement « Un compte existe déjà avec cet email. »
-- [ ] après une erreur, prénom/nom/email sont préremplis, mots de passe vides
-- [ ] après succès, l’utilisateur arrive sur `/espace` sans se reconnecter
-- [ ] la base ne contient que des hash bcrypt dans `mot_de_passe_hash`
-- [ ] `POST /inscription` figure dans `/api-docs`
+- [x] les 5 champs vides affichent 5 messages distincts
+- [x] un mot de passe de 9 caractères est refusé, un de 10 avec 1 chiffre accepté
+- [x] deux mots de passe différents sont refusés
+- [x] `Paul.Martin@Example.fr` puis `paul.martin@example.fr` → doublon refusé
+- [x] le message du doublon est exactement « Un compte existe déjà avec cet email. »
+- [x] après une erreur, prénom/nom/email sont préremplis, mots de passe vides
+- [x] après succès, l’utilisateur arrive sur `/espace` sans se reconnecter
+- [x] la base ne contient que des hash bcrypt dans `mot_de_passe_hash`
+- [x] `POST /inscription` figure dans `/api-docs`
 
 #### A3. Connexion
 
@@ -428,8 +444,9 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Étapes :**
 
-1. `GET /connexion` : rendre le formulaire, afficher un message neutre si la
-   session contient « déconnecté » ou « mot de passe changé ».
+1. `GET /connexion` : rendre le formulaire, afficher un message neutre si l’URL
+   contient `?deconnecte=1` ou `?motDePasseChange=1` (la session est détruite au
+   moment de la redirection, elle ne peut donc pas porter le message).
 2. `POST` : normaliser l’email, chercher l’utilisateur.
 3. **Toujours** appeler `verifierMotDePasse` : avec le vrai hash si le compte
    existe, avec `hashFactice()` sinon. Ignorer le résultat du hash factice.
@@ -451,13 +468,13 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] email inconnu et mot de passe faux donnent le même message et le même code
-- [ ] les deux cas prennent un temps comparable (mesurer au moins 10 essais)
-- [ ] l’identifiant de session change après connexion
-- [ ] `req.session.userId` correspond au bon utilisateur
-- [ ] `/espace` demandé avant connexion ramène bien à `/espace` après connexion
-- [ ] `?retour=https://example.com` n’est pas suivi
-- [ ] `POST /connexion` figure dans `/api-docs`
+- [x] email inconnu et mot de passe faux donnent le même message et le même code
+- [x] les deux cas prennent un temps comparable (mesurer au moins 10 essais)
+- [x] l’identifiant de session change après connexion
+- [x] `req.session.userId` correspond au bon utilisateur
+- [x] `/espace` demandé avant connexion ramène bien à `/espace` après connexion
+- [x] `?retour=https://example.com` n’est pas suivi
+- [x] `POST /connexion` figure dans `/api-docs`
 
 #### A4. Sessions : durée, base, plusieurs appareils
 
@@ -487,11 +504,11 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] après 2 heures, une page protégée renvoie vers `/connexion`
-- [ ] deux navigateurs peuvent être connectés au même compte
-- [ ] un redémarrage du serveur ne déconnecte personne
-- [ ] `fermerAutresSessions` garde exactement la session courante
-- [ ] `fermerToutesLesSessions` ne laisse aucune ligne pour cet utilisateur
+- [x] après 2 heures, une page protégée renvoie vers `/connexion`
+- [x] deux navigateurs peuvent être connectés au même compte
+- [x] un redémarrage du serveur ne déconnecte personne
+- [x] `fermerAutresSessions` garde exactement la session courante
+- [x] `fermerToutesLesSessions` ne laisse aucune ligne pour cet utilisateur
 
 #### A5. Protection des pages et retour vers la page demandée
 
@@ -521,12 +538,12 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] `/espace` sans session → `302` vers `/connexion`
-- [ ] après connexion, retour à `/espace`
-- [ ] `?retour=//example.com` et `?retour=https://example.com` sont ignorés
-- [ ] le menu affiche « Mon compte » / « Se déconnecter » connecté, et
+- [x] `/espace` sans session → `302` vers `/connexion`
+- [x] après connexion, retour à `/espace`
+- [x] `?retour=//example.com` et `?retour=https://example.com` sont ignorés
+- [x] le menu affiche « Mon compte » / « Se déconnecter » connecté, et
       « Se connecter » / « Créer un compte » déconnecté
-- [ ] un `userId` pointant vers un compte supprimé déconnecte proprement
+- [x] un `userId` pointant vers un compte supprimé déconnecte proprement
 
 #### A6. Déconnexion
 
@@ -539,7 +556,7 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 1. Détruire la session en base (`req.session.destroy`).
 2. Effacer le cookie `cyclofix.sid` avec les mêmes attributs (`path: '/'`).
-3. Rediriger en `302` vers `/connexion` avec le message « Vous êtes déconnecté ».
+3. Rediriger en `302` vers `/connexion?deconnecte=1` (« Vous êtes déconnecté »).
 4. Ajouter `Cache-Control: no-store` sur les pages protégées et sur la réponse
    de déconnexion, pour empêcher le retour arrière par le cache.
 
@@ -552,11 +569,11 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] après déconnexion, `/espace` renvoie vers `/connexion`
-- [ ] la ligne `session` a disparu de la base
-- [ ] le bouton « Précédent » ne réaffiche pas l’espace client
-- [ ] le message « Vous êtes déconnecté » s’affiche une fois
-- [ ] un ancien cookie recopié ne permet plus d’entrer
+- [x] après déconnexion, `/espace` renvoie vers `/connexion`
+- [x] la ligne `session` a disparu de la base
+- [x] le bouton « Précédent » ne réaffiche pas l’espace client
+- [x] le message « Vous êtes déconnecté » s’affiche une fois
+- [x] un ancien cookie recopié ne permet plus d’entrer
 
 #### A7. Espace client et menu
 
@@ -582,11 +599,11 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] les quatre informations demandées sont visibles
-- [ ] la date est lisible en français
-- [ ] le bouton de déconnexion est présent sur toutes les pages
-- [ ] la page reste lisible à 360 px de large
-- [ ] aucun hash n’apparaît dans la page
+- [x] les quatre informations demandées sont visibles
+- [x] la date est lisible en français
+- [x] le bouton de déconnexion est présent sur toutes les pages
+- [x] la page reste lisible à 360 px de large
+- [x] aucun hash n’apparaît dans la page
 
 #### A8. Protection CSRF
 
@@ -614,10 +631,10 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] un POST avec `Origin: https://exemple.invalid` est refusé (403)
-- [ ] un POST depuis le site lui-même passe
-- [ ] un POST depuis Swagger UI passe
-- [ ] la protection est montée dans `app.js` (plus seulement écrite)
+- [x] un POST avec `Origin: https://exemple.invalid` est refusé (403)
+- [x] un POST depuis le site lui-même passe
+- [x] un POST depuis Swagger UI passe
+- [x] la protection est montée dans `app.js` (plus seulement écrite)
 
 #### A9. Comptes d’exemple et documentation Swagger de ses routes
 
@@ -642,12 +659,12 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] `npm run db:seed` crée exactement deux comptes
-- [ ] le relancer ne crée pas de doublons
-- [ ] les deux comptes permettent de se connecter
-- [ ] le README §4 est rempli
-- [ ] `/api-docs` liste toutes les routes d’Adam
-- [ ] `/api-docs.json` se charge sans erreur
+- [x] `npm run db:seed` crée exactement deux comptes
+- [x] le relancer ne crée pas de doublons
+- [x] les deux comptes permettent de se connecter
+- [x] le README §4 est rempli
+- [x] `/api-docs` liste toutes les routes d’Adam
+- [x] `/api-docs.json` se charge sans erreur
 
 ### 6.2 Partie Valentin BEURET — mots de passe et outil du comptoir
 
@@ -887,7 +904,14 @@ req.session.retour = '/espace'; // string | undefined, adresse interne à rejoin
 - nom du cookie : `cyclofix.sid` (`config.session.nomCookie`) ;
 - table : `session` (connect-pg-simple), clé `sid` ;
 - durée : 2 heures, **non prolongée** (`rolling: false`) ;
-- aucune autre clé sans accord (pas d’email, pas de nom, pas de rôle).
+- aucune autre clé sans accord (pas d’email, pas de nom, pas de rôle) ;
+- `retour` n’est mémorisé que s’il s’agit d’une adresse **interne** (commence
+  par `/`, sans `//` ni `/\`), et il disparaît à la régénération de session.
+
+Les messages de déconnexion (« Vous êtes déconnecté ») et de succès d’une
+réinitialisation (« Mot de passe changé, connectez-vous. ») ne passent **pas**
+par la session — elle est déjà détruite — mais par l’URL de redirection :
+`/connexion?deconnecte=1` et `/connexion?motDePasseChange=1`.
 
 Ces valeurs sont lisibles dans `session.sess` en JSON, d’où la recherche
 `(sess->>'userId')` dans `session.service.js`.
@@ -1145,4 +1169,10 @@ Attendu : le serveur écoute, `/api-docs` répond, les pages non faites réponde
 - [x] Swagger UI sur `/api-docs`
 - [x] squelette des vues, du CSS, des routes, services et middlewares
 - [x] contrat commun et répartition écrits
-- [ ] **toutes les fonctionnalités** : à écrire par Adam et Valentin
+- [x] **partie d’Adam (A1 à A9)** : validation et hachage bcrypt, inscription,
+      connexion, sessions en base, protection des pages, déconnexion, espace
+      client et menu, protection CSRF, comptes d’exemple, Swagger de ses routes
+- [ ] **partie de Valentin (V1 à V6)** : changement de mot de passe, fermeture
+      des sessions, mot de passe oublié par code, outil du comptoir, Swagger
+      général — routes encore en `501 À faire`
+- [ ] tests croisés et relecture des pull requests (§9)
