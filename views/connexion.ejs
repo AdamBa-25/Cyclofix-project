@@ -1,26 +1,39 @@
 <section class="carte">
   <h1>Se connecter</h1>
 
-  <%#
-    TODO(Adam BAJIC, Q7, Q8, Q12)
-    Formulaire à écrire. Champs : email, motDePasse.
-    Message d'échec unique : « Email ou mot de passe incorrect. »
-    Messages neutres acceptés : « Vous êtes déconnecté » (Q12).
-    Lien vers /mot-de-passe-oublie (Valentin) à ajouter en bas.
-  %>
-  <div class="todo">
-    <p><strong>TODO(Adam BAJIC)</strong> — formulaire de connexion à construire (Q7, Q8).</p>
-    <p>Champs prévus : email, mot de passe.</p>
-  </div>
+  <% if (message) { %>
+    <p class="message" role="status"><%= message %></p>
+  <% } %>
+
+  <% if (erreurs.global) { %>
+    <p class="erreur" role="alert"><%= erreurs.global %></p>
+  <% } %>
 
   <form method="post" action="/connexion" novalidate>
-    <%# Les champs seront ajoutés par Adam. Aucun champ pour l'instant. %>
-    <button type="submit" class="bouton" disabled>Se connecter (à faire)</button>
+    <label for="email">Email</label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      value="<%= valeurs.email || '' %>"
+      autocomplete="email"
+      required
+    >
+
+    <label for="motDePasse">Mot de passe</label>
+    <input
+      id="motDePasse"
+      name="motDePasse"
+      type="password"
+      autocomplete="current-password"
+      required
+    >
+
+    <p><button type="submit" class="bouton">Se connecter</button></p>
   </form>
 
   <p>Pas encore de compte ? <a href="/inscription">Créer un compte</a></p>
 
-  <%# TODO(Valentin BEURET, Q15) : le lien « Mot de passe oublié » sera ajouté ici
-      lorsque la page existera (route /mot-de-passe-oublie). %>
-  <p class="todo">Lien « Mot de passe oublié » : TODO(Valentin BEURET, Q15).</p>
+  <%# Lien « Mot de passe oublié » : la page appartient à Valentin (Q15).
+      Il sera branché ici dès que la route /mot-de-passe-oublie fonctionnera. %>
 </section>

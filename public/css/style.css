@@ -167,6 +167,22 @@ input {
   color: var(--alerte);
 }
 
+/* Fiche du compte (espace client) */
+.infos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 1rem 0;
+}
+
+.infos dt {
+  font-weight: 600;
+}
+
+.infos dd {
+  margin: 0;
+}
+
 /* Blocs TODO et messages */
 .todo {
   border-left: 4px solid #c9a227;
