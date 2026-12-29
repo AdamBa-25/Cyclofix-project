@@ -63,7 +63,7 @@ const paths = {
       description: 'Q15, Q16, Q20 — saisie de l’email.',
       responses: {
         200: { description: 'Page HTML du formulaire.', content: { 'text/html': {} } },
-        ...reponsesCommunes,
+        500: reponsesCommunes[500],
       },
     },
     post: {
@@ -89,7 +89,8 @@ const paths = {
       },
       responses: {
         302: { description: 'Redirection vers /mot-de-passe-oublie/code, quel que soit le compte.' },
-        ...reponsesCommunes,
+        400: { description: 'Email absent ou mal formé.' },
+        500: reponsesCommunes[500],
       },
     },
   },
@@ -99,9 +100,18 @@ const paths = {
       tags: ['Mots de passe (Valentin)'],
       summary: 'Saisir le code et le nouveau mot de passe',
       description: 'Q17, Q18, Q19, Q20.',
+      parameters: [
+        {
+          name: 'demande',
+          in: 'query',
+          required: false,
+          description: '1 après une demande de code : affiche le message de confirmation.',
+          schema: { type: 'string', enum: ['1'] },
+        },
+      ],
       responses: {
         200: { description: 'Page HTML du formulaire.', content: { 'text/html': {} } },
-        ...reponsesCommunes,
+        500: reponsesCommunes[500],
       },
     },
     post: {

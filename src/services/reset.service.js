@@ -7,54 +7,79 @@
 
 const crypto = require('node:crypto');
 const pool = require('../db');
+const userService = require('./user.service');
 
 const DUREE_CODE_MINUTES = 15; // Q17
 const ESSAIS_MAX = 5; // Q17 : nombre d'essais limité (valeur choisie, à documenter)
 
 /**
- * TODO(Valentin BEURET) — Q15
- * Entrée  : aucune
- * Sortie  : string — exactement 6 chiffres, aléatoire cryptographiquement sûr,
- *           avec les zéros de tête conservés ("000123" est valide).
- * Piège   : ne pas utiliser Math.random().
+ * Q15 — Code à 6 chiffres, tiré avec un générateur cryptographique.
+ * Les zéros de tête sont conservés (« 000123 » est un code valide).
  * @returns {string}
  */
 function genererCode() {
-  // TODO(Valentin BEURET, Q15) : crypto.randomInt(0, 1_000_000) puis padStart(6, '0').
+  return String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
 }
 
 /**
- * TODO(Valentin BEURET) — Q17
- * Entrée  : utilisateurId (number)
- * Sortie  : Promise<void>
- * Effet   : marque tous les codes non utilisés de cet utilisateur comme utilisés
- *           (utilise_le = now()), pour que « l'ancien ne marche plus ».
- * Piège   : le faire avant l'INSERT, dans la même transaction, à cause de
- *           l'index unique IDX_codes_un_seul_actif.
+ * Marque comme utilisés tous les codes encore libres d'un compte.
+ * `executeur` est le pool, ou le client d'une transaction en cours.
+ */
+async function annulerCodes(executeur, utilisateurId) {
+  await executeur.query(
+    `UPDATE codes_reinitialisation
+        SET utilise_le = now()
+      WHERE utilisateur_id = $1
+        AND utilise_le IS NULL`,
+    [utilisateurId]
+  );
+}
+
+/**
+ * Q17 — « L'ancien code ne marche plus ».
  * @param {number} utilisateurId
  * @returns {Promise<void>}
  */
 async function invaliderCodesActifs(utilisateurId) {
-  // TODO(Valentin BEURET, Q17) : UPDATE codes_reinitialisation SET utilise_le = now() ...
-  void utilisateurId;
+  await annulerCodes(pool, utilisateurId);
 }
 
 /**
- * TODO(Valentin BEURET) — Q16, Q17
- * Entrée  : email (string brut, éventuellement avec majuscules)
- * Sortie  : Promise<{ code: string, expireLe: Date } | null> — null si aucun compte.
- * Effet   : si un compte existe : invalide l'ancien code, insère un nouveau code
- *           valable 15 minutes, renvoie le code et son heure de fin.
- * Rôle    : l'APPELANT répond le MÊME message dans les deux cas (Q16) ; cette
- *           fonction peut donc renvoyer null, mais la route ne doit jamais le dire.
- * Piège   : normaliser l'email via user.service.normaliserEmail ; ne pas révéler
- *           l'existence du compte par un temps de réponse trop différent.
+ * Q16, Q17 — Crée un code valable 15 minutes et annule le précédent.
+ * Renvoie null si aucun compte n'a cet email : l'appelant ne doit pas le dire.
  * @param {string} email
  * @returns {Promise<{ code: string, expireLe: Date } | null>}
  */
 async function creerCodeReinitialisation(email) {
-  // TODO(Valentin BEURET, Q16/Q17) : trouver l'utilisateur, invalider, insérer.
-  void email;
+  const utilisateur = await userService.trouverParEmail(email);
+  if (!utilisateur) {
+    return null;
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // Verrou sur le compte : deux demandes simultanées passent l'une après
+    // l'autre. Sans lui, la seconde heurte l'index unique et renvoie une
+    // erreur 500, qui révélerait que l'email est client.
+    await client.query('SELECT id FROM utilisateurs WHERE id = $1 FOR UPDATE', [utilisateur.id]);
+    await annulerCodes(client, utilisateur.id);
+
+    const code = genererCode();
+    const { rows } = await client.query(
+      `INSERT INTO codes_reinitialisation (utilisateur_id, code, expire_le)
+            VALUES ($1, $2, now() + make_interval(mins => $3))
+         RETURNING expire_le`,
+      [utilisateur.id, code, DUREE_CODE_MINUTES]
+    );
+    await client.query('COMMIT');
+    return { code, expireLe: rows[0].expire_le };
+  } catch (erreur) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw erreur;
+  } finally {
+    client.release();
+  }
 }
 
 /**

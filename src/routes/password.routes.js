@@ -4,9 +4,29 @@
 // Propriétaire : Valentin BEURET.
 
 const express = require('express');
+const { setTimeout: attendre } = require('node:timers/promises');
 const { aFaire } = require('../middlewares/notImplemented');
+const resetService = require('../services/reset.service');
+const { normaliserEmail } = require('../services/user.service');
 
 const router = express.Router();
+
+const FORMAT_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Q16 : la réponse met au moins ce temps, que le compte existe ou non.
+const DUREE_MINIMALE_REPONSE_MS = 300;
+
+const MESSAGE_CODE_DEMANDE =
+  'Si un compte existe avec cet email, un code a été créé. Appelez-nous au 03 84 00 00 00.';
+
+function rendreDemande(res, statut, valeurs, erreurs) {
+  return res.status(statut).render('layout', {
+    contenu: 'mot-de-passe-oublie',
+    titre: 'Mot de passe oublié',
+    valeurs,
+    erreurs,
+  });
+}
 
 /**
  * TODO(Valentin BEURET) — Q13, Q14, Q20
@@ -30,32 +50,47 @@ router.get('/mot-de-passe', aFaire());
 router.post('/mot-de-passe', aFaire());
 
 /**
- * TODO(Valentin BEURET) — Q15, Q16, Q20
- * Entrée  : GET /mot-de-passe-oublie.
- * Sortie  : rendu de views/mot-de-passe-oublie.ejs (champ email + lien vers la saisie du code).
+ * Q15, Q20 — Formulaire de demande de code.
  */
-router.get('/mot-de-passe-oublie', aFaire());
+router.get('/mot-de-passe-oublie', (req, res) => rendreDemande(res, 200, {}, {}));
 
 /**
- * TODO(Valentin BEURET) — Q15, Q16
- * Entrée  : POST /mot-de-passe-oublie, champ email.
- * Sortie  : TOUJOURS la même réponse, compte existant ou non :
- *           « Si un compte existe avec cet email, un code a été créé.
- *             Appelez-nous au 03 84 00 00 00. »
- *           puis redirection vers /mot-de-passe-oublie/code.
- * Effet   : resetService.creerCodeReinitialisation(email) si le compte existe.
- * Piège   : pas de 404, pas de message différent, pas d'écart de temps flagrant ;
- *           ne jamais afficher le code dans la réponse HTTP.
+ * Q15, Q16 — Demande d'un code. Même réponse que le compte existe ou non ;
+ * le code n'est jamais affiché ni journalisé (Karim le lit avec son outil).
  */
-router.post('/mot-de-passe-oublie', aFaire());
+router.post('/mot-de-passe-oublie', async (req, res, next) => {
+  try {
+    const email = normaliserEmail(req.body?.email);
+
+    // Ces contrôles ne disent rien sur l'existence d'un compte.
+    if (email === '') {
+      return rendreDemande(res, 400, { email }, { email: 'L’email est obligatoire.' });
+    }
+    if (!FORMAT_EMAIL.test(email)) {
+      return rendreDemande(res, 400, { email }, { email: 'L’email n’a pas un format valide.' });
+    }
+
+    const debut = Date.now();
+    await resetService.creerCodeReinitialisation(email);
+    await attendre(Math.max(0, DUREE_MINIMALE_REPONSE_MS - (Date.now() - debut)));
+
+    return res.redirect(302, '/mot-de-passe-oublie/code?demande=1');
+  } catch (erreur) {
+    return next(erreur);
+  }
+});
 
 /**
- * TODO(Valentin BEURET) — Q17, Q18, Q19, Q20
- * Entrée  : GET /mot-de-passe-oublie/code.
- * Sortie  : rendu de views/mot-de-passe-oublie-code.ejs : email, code à 6 chiffres,
- *           nouveau mot de passe + confirmation.
+ * Q16, Q20 — Page de saisie du code. Affiche le message après une demande.
+ * Le formulaire reste à construire (Q17, Q19).
  */
-router.get('/mot-de-passe-oublie/code', aFaire());
+router.get('/mot-de-passe-oublie/code', (req, res) => {
+  res.render('layout', {
+    contenu: 'mot-de-passe-oublie-code',
+    titre: 'Saisir le code',
+    message: req.query.demande === '1' ? MESSAGE_CODE_DEMANDE : null,
+  });
+});
 
 /**
  * TODO(Valentin BEURET) — Q17, Q19

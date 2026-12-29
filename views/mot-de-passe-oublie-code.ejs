@@ -1,6 +1,10 @@
 <section class="carte">
   <h1>Saisir le code reçu</h1>
 
+  <% if (message) { %>
+    <p class="message" role="status"><%= message %></p>
+  <% } %>
+
   <%#
     TODO(Valentin BEURET, Q17, Q18, Q19)
     Formulaire à écrire. Champs :
