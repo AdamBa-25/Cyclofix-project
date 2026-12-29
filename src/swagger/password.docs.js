@@ -141,7 +141,7 @@ const paths = {
       responses: {
         302: { description: 'Mot de passe changé : redirection vers /connexion.' },
         400: { description: 'Code refusé (sans préciser pourquoi) ou nouveau mot de passe non conforme.' },
-        ...reponsesCommunes,
+        500: reponsesCommunes[500],
       },
     },
   },

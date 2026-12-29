@@ -5,24 +5,58 @@
     <p class="message" role="status"><%= message %></p>
   <% } %>
 
-  <%#
-    TODO(Valentin BEURET, Q17, Q18, Q19)
-    Formulaire à écrire. Champs :
-      - email, code (6 chiffres) ;
-      - nouveauMotDePasse, confirmationNouveauMotDePasse.
-    Code faux, expiré, déjà utilisé ou trop d'essais : un seul et même refus.
-    Succès : toutes les sessions sont fermées, retour à /connexion avec
-    « Mot de passe changé, connectez-vous. » (le client n'est pas connecté).
-  %>
-  <div class="todo">
-    <p><strong>TODO(Valentin BEURET)</strong> — saisie du code à construire (Q17, Q19).</p>
-    <p>Champs prévus : email, code à 6 chiffres, nouveau mot de passe, confirmation.</p>
-  </div>
+  <% if (erreurs.global) { %>
+    <p class="erreur" role="alert"><%= erreurs.global %></p>
+  <% } %>
 
   <form method="post" action="/mot-de-passe-oublie/code" novalidate>
-    <%# Les champs seront ajoutés par Valentin. Aucun champ pour l'instant. %>
-    <button type="submit" class="bouton" disabled>Valider (à faire)</button>
+    <label for="email">Email</label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      autocomplete="email"
+      value="<%= valeurs.email || '' %>"
+      required
+    >
+    <% if (erreurs.email) { %><p class="erreur"><%= erreurs.email %></p><% } %>
+
+    <label for="code">Code à 6 chiffres</label>
+    <input
+      id="code"
+      name="code"
+      type="text"
+      inputmode="numeric"
+      autocomplete="one-time-code"
+      value="<%= valeurs.code || '' %>"
+      required
+    >
+    <% if (erreurs.code) { %><p class="erreur"><%= erreurs.code %></p><% } %>
+
+    <label for="nouveauMotDePasse">Nouveau mot de passe</label>
+    <input
+      id="nouveauMotDePasse"
+      name="nouveauMotDePasse"
+      type="password"
+      autocomplete="new-password"
+      required
+    >
+    <p class="note">Au moins 10 caractères, dont au moins un chiffre.</p>
+    <% if (erreurs.nouveauMotDePasse) { %><p class="erreur"><%= erreurs.nouveauMotDePasse %></p><% } %>
+
+    <label for="confirmationNouveauMotDePasse">Confirmer le nouveau mot de passe</label>
+    <input
+      id="confirmationNouveauMotDePasse"
+      name="confirmationNouveauMotDePasse"
+      type="password"
+      autocomplete="new-password"
+      required
+    >
+    <% if (erreurs.confirmationNouveauMotDePasse) { %><p class="erreur"><%= erreurs.confirmationNouveauMotDePasse %></p><% } %>
+
+    <p><button type="submit" class="bouton">Changer mon mot de passe</button></p>
   </form>
 
   <p><a href="/mot-de-passe-oublie">Demander un nouveau code</a></p>
+  <p><a href="/connexion">Retour à la connexion</a></p>
 </section>
