@@ -3,34 +3,24 @@
 // Protection de l'outil du comptoir par la clé de configuration.
 // Propriétaire : Valentin BEURET.
 
-// L'implémentation utilisera `counterService.cleComptoirValide` (import à ajouter).
+const counterService = require('../services/counter.service');
 
 /**
- * TODO(Valentin BEURET) — Q18, Q21
- * Entrée  : en-tête X-Cle-Comptoir de la requête
- * Sortie  : middleware. Clé absente ou fausse : 401 JSON
- *           { "erreur": "Clé du comptoir invalide." } (message unique, pas de détail).
- *           Clé bonne : next().
- * Piège   : ne jamais accepter la clé en paramètre d'URL (elle finirait dans les
- *           journaux) ; ne pas révéler si la clé existe ; comparaison à temps
- *           constant via counterService.cleComptoirValide.
+ * Q18, Q21 — Exige l'en-tête X-Cle-Comptoir. La clé n'est jamais lue dans
+ * l'adresse (elle finirait dans les journaux).
  * @param {import('express').Request} req
  * @param {import('express').Response} res
  * @param {import('express').NextFunction} next
  */
 function exigerCleComptoir(req, res, next) {
-  // TODO(Valentin BEURET, Q18) : implémentation à écrire.
-  // NON IMPLÉMENTÉ : on répond 501 pour ne jamais laisser passer sans clé.
-  void req;
-  void next;
-  res
-    .status(501)
-    .json({ erreur: 'À faire', detail: 'Contrôle de la clé du comptoir non implémenté.' });
+  if (!counterService.cleComptoirValide(lireCleComptoir(req))) {
+    return res.status(401).json({ erreur: 'Clé du comptoir invalide.' });
+  }
+  return next();
 }
 
 /**
- * Petit utilitaire partagé : lit l'en-tête de la clé du comptoir.
- * (Facultatif ; à compléter si Valentin en a besoin.)
+ * Lit l'en-tête de la clé du comptoir.
  * @param {import('express').Request} req
  * @returns {string|null}
  */

@@ -116,18 +116,25 @@ async function consommerCode(codeId) {
 }
 
 /**
- * TODO(Valentin BEURET) — Q18
- * Entrée  : email (string)
- * Sortie  : Promise<{ code: string, expireLe: Date } | null> — dernier code
- *           encore utilisable (non utilisé et non expiré), ou null.
- * Rôle    : lecture seule, utilisée par l'outil du comptoir de Karim.
- * Piège   : ne jamais renvoyer autre chose que ce couple ; pas de hash, pas d'id.
+ * Q18 — Code encore utilisable d'un client : ni utilisé, ni expiré, ni épuisé
+ * par trop d'essais. Lecture seule, pour l'outil du comptoir.
  * @param {string} email
  * @returns {Promise<{ code: string, expireLe: Date } | null>}
  */
 async function trouverCodeActif(email) {
-  // TODO(Valentin BEURET, Q18) : SELECT c.code, c.expire_le ... ORDER BY c.cree_le DESC LIMIT 1.
-  void email;
+  const { rows } = await pool.query(
+    `SELECT c.code, c.expire_le
+       FROM codes_reinitialisation c
+       JOIN utilisateurs u ON u.id = c.utilisateur_id
+      WHERE u.email = $1
+        AND c.utilise_le IS NULL
+        AND c.expire_le > now()
+        AND c.essais < $2
+      ORDER BY c.cree_le DESC
+      LIMIT 1`,
+    [userService.normaliserEmail(email), ESSAIS_MAX]
+  );
+  return rows[0] ? { code: rows[0].code, expireLe: rows[0].expire_le } : null;
 }
 
 module.exports = {

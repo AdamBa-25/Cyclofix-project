@@ -204,7 +204,7 @@ const paths = {
             },
           },
         },
-        ...reponsesCommunes,
+        500: reponsesCommunes[500],
       },
     },
   },
