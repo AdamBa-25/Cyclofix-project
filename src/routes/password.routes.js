@@ -5,12 +5,24 @@
 
 const express = require('express');
 const { setTimeout: attendre } = require('node:timers/promises');
-const { aFaire } = require('../middlewares/notImplemented');
+const { exigerConnexion } = require('../middlewares/auth.middleware');
 const config = require('../config');
 const resetService = require('../services/reset.service');
-const { normaliserEmail, mettreAJourMotDePasse } = require('../services/user.service');
-const { validerMotDePasse, hacherMotDePasse } = require('../services/password.service');
-const { detruireSession, fermerToutesLesSessions } = require('../services/session.service');
+const {
+  normaliserEmail,
+  trouverParEmail,
+  mettreAJourMotDePasse,
+} = require('../services/user.service');
+const {
+  validerMotDePasse,
+  hacherMotDePasse,
+  verifierMotDePasse,
+} = require('../services/password.service');
+const {
+  detruireSession,
+  fermerAutresSessions,
+  fermerToutesLesSessions,
+} = require('../services/session.service');
 
 const router = express.Router();
 
@@ -44,6 +56,15 @@ function champ(req, nom) {
   return typeof valeur === 'string' ? valeur : '';
 }
 
+function rendreChangement(res, statut, erreurs, message = null) {
+  return res.status(statut).render('layout', {
+    contenu: 'mot-de-passe',
+    titre: 'Changer mon mot de passe',
+    erreurs,
+    message,
+  });
+}
+
 function rendreDemande(res, statut, valeurs, erreurs) {
   return res.status(statut).render('layout', {
     contenu: 'mot-de-passe-oublie',
@@ -54,25 +75,60 @@ function rendreDemande(res, statut, valeurs, erreurs) {
 }
 
 /**
- * TODO(Valentin BEURET) — Q13, Q14, Q20
- * Entrée  : GET /mot-de-passe (protégé par exigerConnexion).
- * Sortie  : rendu de views/mot-de-passe.ejs (formulaire vide).
+ * Q13, Q20 — Formulaire de changement, réservé aux clients connectés.
  */
-router.get('/mot-de-passe', aFaire());
+router.get('/mot-de-passe', exigerConnexion, (req, res) => {
+  // La confirmation s'affiche ici : la page /espace appartient à Adam.
+  const message =
+    req.query.change === '1'
+      ? 'Mot de passe changé. Vos autres appareils ont été déconnectés.'
+      : null;
+  return rendreChangement(res, 200, {}, message);
+});
 
 /**
- * TODO(Valentin BEURET) — Q3, Q13, Q14
- * Entrée  : POST /mot-de-passe, champs motDePasseActuel, nouveauMotDePasse,
- *           confirmationNouveauMotDePasse.
- * Sortie  : erreurs → réaffichage 400 avec messages, sans conserver les mots de passe ;
- *           actuel faux → message neutre ; succès → hash mis à jour (hacherMotDePasse),
- *           puis fermerAutresSessions(userId, req.sessionID), l'utilisateur courant
- *           reste connecté, redirection vers /espace avec confirmation.
- * Piège   : ne pas oublier de vérifier le mot de passe actuel ; ne fermer QUE les
- *           autres sessions (Q14) ; ne jamais accepter un mot de passe identique
- *           sans le dire (choix à documenter).
+ * Q13, Q14 — Changement de mot de passe. L'appareil courant reste connecté,
+ * toutes les autres connexions du compte sont fermées.
  */
-router.post('/mot-de-passe', aFaire());
+router.post('/mot-de-passe', exigerConnexion, async (req, res, next) => {
+  try {
+    const actuel = champ(req, 'motDePasseActuel');
+    const nouveau = champ(req, 'nouveauMotDePasse');
+    const confirmation = champ(req, 'confirmationNouveauMotDePasse');
+
+    // Le mot de passe actuel est exigé : une session volée ne suffit pas.
+    const compte = await trouverParEmail(req.utilisateur.email);
+    const actuelCorrect = await verifierMotDePasse(actuel, compte?.mot_de_passe_hash);
+
+    // Les mots de passe ne sont jamais réaffichés (Q2).
+    const erreurs = {};
+    if (!actuelCorrect) {
+      erreurs.motDePasseActuel = 'Le mot de passe actuel est incorrect.';
+    }
+    const controle = validerMotDePasse(nouveau);
+    if (!controle.valide) {
+      erreurs.nouveauMotDePasse = controle.message;
+    } else if (actuelCorrect && nouveau === actuel) {
+      erreurs.nouveauMotDePasse = 'Le nouveau mot de passe doit être différent de l’actuel.';
+    }
+    if (nouveau !== confirmation) {
+      erreurs.confirmationNouveauMotDePasse = 'Les deux mots de passe ne correspondent pas.';
+    }
+    if (Object.keys(erreurs).length > 0) {
+      return rendreChangement(res, 400, erreurs);
+    }
+
+    const userId = req.utilisateur.id;
+    await mettreAJourMotDePasse(userId, await hacherMotDePasse(nouveau));
+    // Un code de réinitialisation encore en attente ne doit plus servir.
+    await resetService.invaliderCodesActifs(userId);
+    await fermerAutresSessions(userId, req.sessionID);
+
+    return res.redirect(302, '/mot-de-passe?change=1');
+  } catch (erreur) {
+    return next(erreur);
+  }
+});
 
 /**
  * Q15, Q20 — Formulaire de demande de code.
