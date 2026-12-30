@@ -7,13 +7,10 @@ Rendu : **jeudi 31 décembre 2026, 23 h 59**.
 - Clonage : `git clone https://github.com/AdamBa-25/Cyclofix-project.git`
 - Branches de travail : `Adam` et `Val`, fusionnées dans `main` avant le rendu.
 
-> **État du dépôt (28 décembre 2026).**
-> La partie d’**Adam BAJIC** (comptes et connexion, A1 à A9) est terminée et
-> vérifiée : accueil, inscription, connexion, déconnexion, espace client,
-> sessions en base, protection CSRF, comptes d’exemple et documentation Swagger.
-> La partie de **Valentin BEURET** (mots de passe et outil du comptoir, V1 à V6)
-> reste à écrire : ses routes répondent encore `501 À faire` et ses formulaires
-> sont des emplacements balisés par des `TODO`.
+> **État du dépôt (30 décembre 2026).**
+> La partie d’**Adam BAJIC** (comptes et connexion, A1 à A9) et celle de
+> **Valentin BEURET** (mots de passe et outil du comptoir, V1 à V6) sont écrites
+> et testées. Restent la relecture croisée et la fusion dans `main`.
 
 ---
 
@@ -170,7 +167,11 @@ Documentation : http://localhost:3000/api-docs
 
 - <http://localhost:3000> : accueil ;
 - <http://localhost:3000/api-docs> : documentation Swagger ;
-- les pages de mot de passe (partie de Valentin) répondent encore `501 À faire` ;
+- mot de passe oublié : <http://localhost:3000/mot-de-passe-oublie> ;
+- outil du comptoir (Karim) : sur `/api-docs`, cliquer **Authorize**, saisir la
+  valeur de `CLE_COMPTOIR` (fichier `.env`), puis essayer `GET /api/comptoir/code`
+  avec l’email du client. L’heure `expireLe` est en UTC (ajouter 1 h en hiver
+  pour l’heure française) ;
 - pour développer avec rechargement automatique : `npm run dev` ;
 - arrêter : `Ctrl+C`.
 
@@ -245,9 +246,9 @@ Cyclofix-project/
     ├── inscription.ejs           formulaire d’inscription (Adam)
     ├── connexion.ejs             formulaire de connexion (Adam)
     ├── espace.ejs                espace client (Adam)
-    ├── mot-de-passe.ejs          formulaire vide (Valentin)
-    ├── mot-de-passe-oublie.ejs   formulaire vide (Valentin)
-    ├── mot-de-passe-oublie-code.ejs  formulaire vide (Valentin)
+    ├── mot-de-passe.ejs          changement de mot de passe (Valentin)
+    ├── mot-de-passe-oublie.ejs   demande de code (Valentin)
+    ├── mot-de-passe-oublie-code.ejs  code + nouveau mot de passe (Valentin)
     ├── erreur-403.ejs            requête refusée par le contrôle CSRF
     ├── erreur-404.ejs            page introuvable
     └── erreur-500.ejs            erreur serveur
@@ -296,7 +297,7 @@ Choix déjà fixés par le squelette (à conserver) :
 5. **Codes de réinitialisation stockés en clair**, volontairement : Karim doit
    pouvoir les lire (Q18). Ils sont à 6 chiffres, valables 15 minutes, à usage
    unique, un seul actif par client, et le nombre d’essais est limité à 5
-   (valeur choisie, à confirmer).
+   (notre choix : le sujet ne fixe pas de nombre).
 6. **Protection CSRF** : cookie `SameSite=Lax` **et** vérification de l’origine
    sur les POST. Swagger UI envoie ses requêtes depuis la même origine, il reste
    donc utilisable (Q21).
@@ -322,10 +323,27 @@ Tranché pendant le développement de la partie d’Adam :
   session est détruite au moment de la redirection (Q12, Q19) ;
 - **doublon à l’inscription** : réponse `409` avec le message exact de Q4.
 
-Encore à trancher (partie de Valentin) :
+Tranché pendant le développement de la partie de Valentin :
 
-- message et statut HTTP exacts pour un mot de passe actuel faux (Q13) ;
-- faut-il refuser un nouveau mot de passe identique à l’ancien ? (non demandé).
+- **mot de passe actuel faux** (Q13) : réponse `400`, « Le mot de passe actuel
+  est incorrect. » sous le champ ; aucun mot de passe n’est réaffiché ;
+- **nouveau mot de passe identique à l’ancien** : refusé lors du changement
+  connecté (non demandé par le sujet) ;
+- **confirmation du changement** : affichée sur `/mot-de-passe?change=1` et non
+  sur `/espace`, qui est un fichier d’Adam ;
+- **code en attente** : annulé quand le client change son mot de passe depuis
+  son compte ;
+- **essais sur un code** : les 5 essais s’additionnent sur les codes créés dans
+  les 15 dernières minutes ; redemander un code ne remet donc pas le compteur à
+  zéro, et l’outil du comptoir suit la même règle. Contrepartie : quelqu’un qui
+  connaît l’email d’un client peut bloquer sa réinitialisation pendant
+  15 minutes, et recommencer ensuite ;
+- **refus d’un code** (Q17) : un seul message pour un code faux, expiré, utilisé
+  ou essayé trop de fois ;
+- **faute de saisie** (format du code, nouveau mot de passe) : contrôlée avant le
+  code, elle ne coûte pas d’essai ;
+- **demandes de code** : leur nombre n’est pas limité ; c’est le plafond d’essais
+  qui protège le code.
 
 ---
 
@@ -686,7 +704,8 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 4. Hacher avec `hacherMotDePasse`, mettre à jour via
    `mettreAJourMotDePasse(userId, hash)`.
 5. Fermer les autres sessions : `fermerAutresSessions(userId, req.sessionID)`.
-6. Rediriger vers `/espace` avec une confirmation.
+6. Rediriger vers `/mot-de-passe?change=1` avec une confirmation (la page
+   `/espace` appartient à Adam).
 7. Documenter la route.
 
 **Pièges de sécurité :**
@@ -699,13 +718,13 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] sans session, `/mot-de-passe` renvoie vers `/connexion`
-- [ ] un mot de passe actuel faux est refusé
-- [ ] un nouveau mot de passe de 9 caractères est refusé
-- [ ] les deux saisies différentes sont refusées
-- [ ] après succès, l’ancien mot de passe ne fonctionne plus
-- [ ] l’appareil courant reste connecté, les autres sont déconnectés
-- [ ] la route figure dans `/api-docs`
+- [x] sans session, `/mot-de-passe` renvoie vers `/connexion`
+- [x] un mot de passe actuel faux est refusé
+- [x] un nouveau mot de passe de 9 caractères est refusé
+- [x] les deux saisies différentes sont refusées
+- [x] après succès, l’ancien mot de passe ne fonctionne plus
+- [x] l’appareil courant reste connecté, les autres sont déconnectés
+- [x] la route figure dans `/api-docs`
 
 #### V2. Fermeture des autres sessions (brique partagée)
 
@@ -732,10 +751,10 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] après V1, le second navigateur est renvoyé vers `/connexion`
-- [ ] après V4, plus aucune session du compte n’existe
-- [ ] la session courante survit à V1 mais pas à V4
-- [ ] les fonctions d’Adam ne sont pas dupliquées dans les fichiers de Valentin
+- [x] après V1, le second navigateur est renvoyé vers `/connexion`
+- [x] après V4, plus aucune session du compte n’existe
+- [x] la session courante survit à V1 mais pas à V4
+- [x] les fonctions d’Adam ne sont pas dupliquées dans les fichiers de Valentin
 
 #### V3. Mot de passe oublié : demande de code
 
@@ -768,13 +787,13 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] la réponse est identique pour un email connu et inconnu
-- [ ] le code fait exactement 6 chiffres, y compris avec des zéros de tête
-- [ ] le code expire après 15 minutes
-- [ ] une nouvelle demande invalide l’ancien code
-- [ ] deux demandes simultanées ne créent pas deux codes actifs
-- [ ] aucun code n’apparaît dans la page ni dans les journaux
-- [ ] la route figure dans `/api-docs`
+- [x] la réponse est identique pour un email connu et inconnu
+- [x] le code fait exactement 6 chiffres, y compris avec des zéros de tête
+- [x] le code expire après 15 minutes
+- [x] une nouvelle demande invalide l’ancien code
+- [x] deux demandes simultanées ne créent pas deux codes actifs
+- [x] aucun code n’apparaît dans la page ni dans les journaux
+- [x] la route figure dans `/api-docs`
 
 #### V4. Saisie du code et nouveau mot de passe
 
@@ -809,13 +828,13 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] code faux, expiré, déjà utilisé et 6e essai donnent le même refus
-- [ ] le 6e essai est refusé même avec le bon code
-- [ ] un code ne peut servir qu’une fois
-- [ ] après succès, l’ancien mot de passe ne fonctionne plus
-- [ ] le client arrive sur `/connexion` sans être connecté
-- [ ] toutes les sessions du compte ont été supprimées
-- [ ] la route figure dans `/api-docs`
+- [x] code faux, expiré, déjà utilisé et 6e essai donnent le même refus
+- [x] le 6e essai est refusé même avec le bon code
+- [x] un code ne peut servir qu’une fois
+- [x] après succès, l’ancien mot de passe ne fonctionne plus
+- [x] le client arrive sur `/connexion` sans être connecté
+- [x] toutes les sessions du compte ont été supprimées
+- [x] la route figure dans `/api-docs`
 
 #### V5. Outil du comptoir de Karim
 
@@ -848,13 +867,13 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] sans en-tête → `401`
-- [ ] avec une mauvaise clé → `401`, même message
-- [ ] avec la bonne clé et un code actif → `200` avec code + `expireLe`
-- [ ] un email sans code actif → `404` sans révéler autre chose
-- [ ] un code expiré n’est pas renvoyé
-- [ ] l’outil fonctionne depuis Swagger UI
-- [ ] la clé et le code n’apparaissent dans aucun journal
+- [x] sans en-tête → `401`
+- [x] avec une mauvaise clé → `401`, même message
+- [x] avec la bonne clé et un code actif → `200` avec code + `expireLe`
+- [x] un email sans code actif → `404` sans révéler autre chose
+- [x] un code expiré n’est pas renvoyé
+- [x] l’outil fonctionne depuis Swagger UI
+- [x] la clé et le code n’apparaissent dans aucun journal
 
 #### V6. Configuration Swagger générale
 
@@ -879,11 +898,11 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 **Terminé si :**
 
-- [ ] `/api-docs` s’affiche dans le navigateur
-- [ ] `/api-docs.json` est un JSON valide
-- [ ] toutes les routes du projet y figurent
-- [ ] le bouton Authorize accepte la clé du comptoir
-- [ ] aucun secret réel n’est présent dans les fichiers de documentation
+- [x] `/api-docs` s’affiche dans le navigateur
+- [x] `/api-docs.json` est un JSON valide
+- [x] toutes les routes du projet y figurent
+- [x] le bouton Authorize accepte la clé du comptoir
+- [x] aucun secret réel n’est présent dans les fichiers de documentation
 
 ---
 
@@ -956,8 +975,8 @@ compterSessionsActives(utilisateurId)      // -> Promise<number>
 genererCode()                              // -> string (6 chiffres)
 invaliderCodesActifs(utilisateurId)        // -> Promise<void>
 creerCodeReinitialisation(email)           // -> Promise<{ code, expireLe }|null>
-verifierCodeReinitialisation(email, code)  // -> Promise<{ ok, utilisateurId?, codeId? }>
-consommerCode(codeId)                      // -> Promise<void>
+verifierCodeReinitialisation(email, code)  // -> Promise<{ ok: true, utilisateurId, codeId } | { ok: false, raison }>
+consommerCode(codeId)                      // -> Promise<boolean> (false : code déjà consommé)
 trouverCodeActif(email)                    // -> Promise<{ code, expireLe }|null>
 ```
 
@@ -1157,8 +1176,8 @@ npm run db:init
 npm start
 ```
 
-Attendu : le serveur écoute, `/api-docs` répond, les pages non faites répondent
-`501 À faire`.
+Attendu : le serveur écoute, `/api-docs` répond et les pages de mot de passe
+s’affichent.
 
 ---
 
@@ -1172,7 +1191,9 @@ Attendu : le serveur écoute, `/api-docs` répond, les pages non faites réponde
 - [x] **partie d’Adam (A1 à A9)** : validation et hachage bcrypt, inscription,
       connexion, sessions en base, protection des pages, déconnexion, espace
       client et menu, protection CSRF, comptes d’exemple, Swagger de ses routes
-- [ ] **partie de Valentin (V1 à V6)** : changement de mot de passe, fermeture
+- [x] **partie de Valentin (V1 à V6)** : changement de mot de passe, fermeture
       des sessions, mot de passe oublié par code, outil du comptoir, Swagger
-      général — routes encore en `501 À faire`
+      général
+- [ ] lien « Mot de passe oublié » sur la page de connexion et retrait des
+      mentions « à faire » restantes (fichiers d’Adam)
 - [ ] tests croisés et relecture des pull requests (§9)
