@@ -2,7 +2,7 @@
   "name": "cyclofix-comptes",
   "version": "0.1.0",
   "private": true,
-  "description": "Cyclo'Fix — espace client (squelette du projet R301, binôme Adam BAJIC / Valentin BEURET)",
+  "description": "Cyclo'Fix — espace client (projet R301, binôme Adam BAJIC / Valentin BEURET)",
   "main": "server.js",
   "type": "commonjs",
   "engines": {

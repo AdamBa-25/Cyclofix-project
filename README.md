@@ -7,10 +7,13 @@ Rendu : **jeudi 31 décembre 2026, 23 h 59**.
 - Clonage : `git clone https://github.com/AdamBa-25/Cyclofix-project.git`
 - Branches de travail : `Adam` et `Val`, fusionnées dans `main` avant le rendu.
 
-> **État du dépôt (30 décembre 2026).**
+> **État du dépôt (30 décembre 2026) — prêt pour le rendu.**
 > La partie d’**Adam BAJIC** (comptes et connexion, A1 à A9) et celle de
-> **Valentin BEURET** (mots de passe et outil du comptoir, V1 à V6) sont écrites
-> et testées. Restent la relecture croisée et la fusion dans `main`.
+> **Valentin BEURET** (mots de passe et outil du comptoir, V1 à V6) sont
+> terminées, relues et fusionnées dans `main`. Aucune route ne répond plus
+> `501 À faire`. Les parcours complets (inscription, connexion, changement de
+> mot de passe, oubli par code, outil du comptoir) ont été testés de bout en
+> bout sur une base PostgreSQL recréée. Voir §10 pour la vérification finale.
 
 ---
 
@@ -228,7 +231,7 @@ Cyclofix-project/
 │   │   └── counter.service.js    clé du comptoir + lecture du code (Valentin)
 │   │
 │   ├── middlewares/
-│   │   ├── notImplemented.js     réponse 501 « À faire » (Adam)
+│   │   ├── notImplemented.js     utilitaire de squelette (plus monté au rendu)
 │   │   ├── error.middleware.js   404 et 500 (Adam)
 │   │   ├── auth.middleware.js    protection des pages (Adam)
 │   │   ├── csrf.middleware.js    contrôle d’origine (Adam)
@@ -304,8 +307,10 @@ Choix déjà fixés par le squelette (à conserver) :
 7. **Discrétion** : messages identiques et temps de réponse comparables pour la
    connexion et pour la demande de code. L’inscription fait exception, comme
    autorisé par Q4 : « Un compte existe déjà avec cet email. »
-8. **Squelette honnête** : toute route non écrite répond `501 À faire` ; aucun
-   accès protégé n’est laissé ouvert par un middleware vide.
+8. **Squelette honnête** : pendant le développement, toute route non écrite
+   répondait `501 À faire` (utilitaire `notImplemented.js`) ; aucun accès protégé
+   n’a jamais été laissé ouvert par un middleware vide. Au rendu, toutes les
+   routes sont branchées.
 9. **Configuration par `.env`** uniquement ; aucun secret dans le code, y compris
    la clé du comptoir (Q18).
 
@@ -686,6 +691,10 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 ### 6.2 Partie Valentin BEURET — mots de passe et outil du comptoir
 
+> **Avancement : V1 à V6 terminées et vérifiées le 30 décembre 2026.** Les cases
+> ci-dessous sont cochées après tests manuels (curl, base PostgreSQL recréée),
+> puis lors de la vérification finale avant fusion.
+
 #### V1. Changement de mot de passe
 
 **Fichiers :** `src/routes/password.routes.js`, `views/mot-de-passe.ejs`,
@@ -861,7 +870,8 @@ faits par la personne qui n’a pas écrit la fonctionnalité.
 
 - la clé vient uniquement de `.env` (`CLE_COMPTOIR`), jamais du code ni de l’URL ;
 - ne pas journaliser la clé ni le code ;
-- ne pas laisser passer une requête sans clé (le squelette répond 501 exprès) ;
+- ne pas laisser passer une requête sans clé (réponse `401` avant tout accès à
+  la base) ;
 - message d’erreur unique, sans indice ;
 - ne pas renvoyer un code expiré ou déjà utilisé.
 
@@ -1017,7 +1027,7 @@ Ces noms sont un contrat : les vues et les routes doivent les utiliser tels quel
 | Demande de code (Q16) | « Si un compte existe avec cet email, un code a été créé. Appelez-nous au 03 84 00 00 00. » |
 | Déconnexion (Q12) | « Vous êtes déconnecté » |
 | Réinitialisation réussie (Q19) | « Mot de passe changé, connectez-vous. » |
-| Route non écrite | `501`, corps `À faire` |
+| Route non écrite (squelette, ne s’applique plus au rendu) | `501`, corps `À faire` |
 | Clé du comptoir refusée | `401`, `{ "erreur": "Clé du comptoir invalide." }` |
 
 ### 7.5 Qui fournit quoi
@@ -1039,10 +1049,11 @@ Ces noms sont un contrat : les vues et les routes doivent les utiliser tels quel
 
 **Règles de branchement :**
 
-- une route non écrite garde `aFaire()` : on ne branche **pas** une route à
-  moitié faite ;
-- une vue n’est branchée que lorsque sa route fonctionne ;
-- Swagger est mis à jour dans la même pull request que la route.
+- pendant le développement, une route non écrite gardait `aFaire()` : on ne
+  branchait **pas** une route à moitié faite ;
+- une vue n’était branchée que lorsque sa route fonctionnait ;
+- Swagger était mis à jour dans la même pull request que la route ;
+- au rendu, ces règles sont vérifiées : plus aucun `aFaire()` n’est monté.
 
 ---
 
@@ -1176,16 +1187,18 @@ npm run db:init
 npm start
 ```
 
-Attendu : le serveur écoute, `/api-docs` répond et les pages de mot de passe
-s’affichent.
+Attendu : le serveur écoute, `/api-docs` répond, les pages de mot de passe
+s’affichent et le parcours complet fonctionne.
 
 ---
 
-## Rappel de l’état actuel
+## 10. Livraison
+
+### 10.1 État final du dépôt
 
 - [x] serveur Express qui démarre (EJS, statique, formulaires, JSON, 404, 500)
 - [x] connexion PostgreSQL et schéma des trois tables
-- [x] Swagger UI sur `/api-docs`
+- [x] Swagger UI sur `/api-docs` et JSON valide sur `/api-docs.json`
 - [x] squelette des vues, du CSS, des routes, services et middlewares
 - [x] contrat commun et répartition écrits
 - [x] **partie d’Adam (A1 à A9)** : validation et hachage bcrypt, inscription,
@@ -1194,6 +1207,95 @@ s’affichent.
 - [x] **partie de Valentin (V1 à V6)** : changement de mot de passe, fermeture
       des sessions, mot de passe oublié par code, outil du comptoir, Swagger
       général
-- [ ] lien « Mot de passe oublié » sur la page de connexion et retrait des
-      mentions « à faire » restantes (fichiers d’Adam)
-- [ ] tests croisés et relecture des pull requests (§9)
+- [x] lien « Mot de passe oublié » sur la page de connexion
+- [x] retrait des mentions « à faire » dans les pages et dans le démarrage
+- [x] branches `Adam` et `Val` fusionnées dans `main`
+- [x] aucune route ne répond plus `501` ; plus aucun `aFaire()` n’est monté
+- [x] parcours vérifiés de bout en bout sur une base recréée
+      (`npm run db:init`, `npm run db:seed`)
+
+### 10.2 Vérification finale
+
+Sur une base vide, dans un dossier propre :
+
+```bash
+npm install
+cp .env.example .env      # renseigner PORT, DATABASE_URL, SESSION_SECRET, CLE_COMPTOIR
+npm run db:init
+npm run db:seed
+npm start
+```
+
+Contrôles rapides :
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/api-docs.json
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/mot-de-passe-oublie
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/espace
+# attendu : 200, 200, 200, 302 (redirection vers /connexion)
+```
+
+Parcours à refaire dans le navigateur :
+
+1. **Inscription** avec un email neuf → arrivée directe sur `/espace`.
+2. **Déconnexion** → message « Vous êtes déconnecté ».
+3. **Connexion** avec `paul.martin@example.fr` / `MotDePasse1`.
+4. **Changement de mot de passe** depuis `/mot-de-passe` → confirmation, puis
+   reconnexion avec le nouveau mot de passe.
+5. **Mot de passe oublié** : demander un code, le lire avec l’outil du comptoir
+   (`/api-docs`, bouton **Authorize**, `GET /api/comptoir/code`), puis saisir le
+   code sur `/mot-de-passe-oublie/code`.
+6. Vérifier qu’après une réinitialisation, l’ancien mot de passe ne fonctionne
+   plus et que le client n’est pas connecté automatiquement.
+
+Sécurité (déjà vérifiée le 30 décembre 2026) :
+
+- un POST avec `Origin: https://exemple.invalid` reçoit `403` ;
+- `/api/comptoir/code` sans clé ou avec une mauvaise clé reçoit `401` ;
+- un code faux, expiré, déjà utilisé ou au-delà de 5 essais est refusé de la
+  même façon ;
+- un changement de mot de passe ferme les autres sessions ;
+- `/espace` sans session redirige vers `/connexion` ;
+- le retour arrière du navigateur ne réaffiche pas l’espace client après
+  déconnexion (`Cache-Control: no-store`).
+
+### 10.3 Choix assumés pour le rendu
+
+Ces points sont volontaires et documentés ; ils ne bloquent pas le rendu :
+
+- les codes de réinitialisation sont stockés **en clair** : c’est nécessaire pour
+  que Karim puisse les lire avec l’outil du comptoir (Q18) ; ils expirent en
+  15 minutes et ne servent qu’une fois ;
+- les **demandes** de code ne sont pas limitées : c’est le plafond de 5 essais
+  par code qui protège la réinitialisation ;
+- aucun JavaScript client n’est utilisé : toutes les pages sont rendues par le
+  serveur (Q20) ;
+- la clé du comptoir vient uniquement de `.env` ; elle n’est jamais écrite dans
+  le code, l’URL ou les journaux ;
+- l’installation de démonstration utilise les deux comptes de la §4.
+
+### 10.4 Fusion finale
+
+La fusion a été faite dans cet ordre : `Adam → main`, puis `Val → main`. Les
+deux branches de travail pointent désormais sur le même historique que `main`
+(ou en sont un ancêtre), et `main` est la branche à rendre.
+
+```bash
+git checkout main
+git pull origin main
+git status        # arbre de travail propre
+git log --oneline --graph -10
+```
+
+Si une correction de dernière minute est nécessaire, la faire sur une branche,
+ouvrir une pull request relue par l’autre personne, puis refusionner dans `main`.
+Ne jamais pousser de `.env`, de `node_modules/` ou du dossier `sujet/`.
+
+---
+
+## Rappel de l’état actuel
+
+Toutes les cases de la §10.1 sont cochées : le dépôt est prêt à être rendu sur
+la plateforme, avec `main` comme branche par défaut et le README comme guide
+d’installation et de vérification.
