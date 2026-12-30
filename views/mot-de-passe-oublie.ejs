@@ -1,22 +1,21 @@
 <section class="carte">
   <h1>Mot de passe oublié</h1>
 
-  <%#
-    TODO(Valentin BEURET, Q15, Q16)
-    Formulaire à écrire. Champ : email.
-    Réponse identique que le compte existe ou non :
-    « Si un compte existe avec cet email, un code a été créé.
-      Appelez-nous au 03 84 00 00 00. »
-    Ne jamais afficher le code sur cette page : Karim le lit au téléphone.
-  %>
-  <div class="todo">
-    <p><strong>TODO(Valentin BEURET)</strong> — demande de code à construire (Q15, Q16).</p>
-    <p>Une fois le code demandé, le client appelle l’atelier au 03 84 00 00 00.</p>
-  </div>
+  <p>Indiquez l’email de votre compte, puis appelez l’atelier pour obtenir votre code.</p>
 
   <form method="post" action="/mot-de-passe-oublie" novalidate>
-    <%# Le champ email sera ajouté par Valentin. Aucun champ pour l'instant. %>
-    <button type="submit" class="bouton" disabled>Demander un code (à faire)</button>
+    <label for="email">Email</label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      value="<%= valeurs.email || '' %>"
+      autocomplete="email"
+      required
+    >
+    <% if (erreurs.email) { %><p class="erreur" role="alert"><%= erreurs.email %></p><% } %>
+
+    <p><button type="submit" class="bouton">Demander un code</button></p>
   </form>
 
   <p><a href="/mot-de-passe-oublie/code">J’ai déjà un code</a></p>

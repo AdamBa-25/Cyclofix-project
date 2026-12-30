@@ -5,10 +5,6 @@
 // y compris l'outil du comptoir (Q18, Q21).
 
 const reponsesCommunes = {
-  501: {
-    description: 'Route non implémentée (squelette) : renvoie le texte « À faire ».',
-    content: { 'text/plain': { schema: { type: 'string', example: 'À faire' } } },
-  },
   500: { description: 'Erreur interne du serveur.' },
 };
 
@@ -19,6 +15,15 @@ const paths = {
       summary: 'Formulaire de changement de mot de passe',
       description: 'Q13, Q20 — réservé aux clients connectés.',
       security: [{ sessionCookie: [] }],
+      parameters: [
+        {
+          in: 'query',
+          name: 'change',
+          required: false,
+          schema: { type: 'string', enum: ['1'] },
+          description: 'Affiche la confirmation après un changement réussi.',
+        },
+      ],
       responses: {
         200: { description: 'Page HTML du formulaire.', content: { 'text/html': {} } },
         302: { description: 'Non connecté : redirection vers /connexion.' },
@@ -49,7 +54,12 @@ const paths = {
         },
       },
       responses: {
-        302: { description: 'Mot de passe changé, redirection vers /espace.' },
+        403: { description: 'Origine de la requête absente ou étrangère (protection CSRF).' },
+        302: {
+          description:
+            'Mot de passe changé : redirection vers /mot-de-passe?change=1. ' +
+            'Non connecté : redirection vers /connexion.',
+        },
         400: { description: 'Mot de passe actuel faux ou nouveau mot de passe non conforme.' },
         ...reponsesCommunes,
       },
@@ -63,7 +73,7 @@ const paths = {
       description: 'Q15, Q16, Q20 — saisie de l’email.',
       responses: {
         200: { description: 'Page HTML du formulaire.', content: { 'text/html': {} } },
-        ...reponsesCommunes,
+        500: reponsesCommunes[500],
       },
     },
     post: {
@@ -88,8 +98,10 @@ const paths = {
         },
       },
       responses: {
+        403: { description: 'Origine de la requête absente ou étrangère (protection CSRF).' },
         302: { description: 'Redirection vers /mot-de-passe-oublie/code, quel que soit le compte.' },
-        ...reponsesCommunes,
+        400: { description: 'Email absent ou mal formé.' },
+        500: reponsesCommunes[500],
       },
     },
   },
@@ -99,9 +111,18 @@ const paths = {
       tags: ['Mots de passe (Valentin)'],
       summary: 'Saisir le code et le nouveau mot de passe',
       description: 'Q17, Q18, Q19, Q20.',
+      parameters: [
+        {
+          name: 'demande',
+          in: 'query',
+          required: false,
+          description: '1 après une demande de code : affiche le message de confirmation.',
+          schema: { type: 'string', enum: ['1'] },
+        },
+      ],
       responses: {
         200: { description: 'Page HTML du formulaire.', content: { 'text/html': {} } },
-        ...reponsesCommunes,
+        500: reponsesCommunes[500],
       },
     },
     post: {
@@ -129,9 +150,10 @@ const paths = {
         },
       },
       responses: {
+        403: { description: 'Origine de la requête absente ou étrangère (protection CSRF).' },
         302: { description: 'Mot de passe changé : redirection vers /connexion.' },
         400: { description: 'Code refusé (sans préciser pourquoi) ou nouveau mot de passe non conforme.' },
-        ...reponsesCommunes,
+        500: reponsesCommunes[500],
       },
     },
   },
@@ -194,7 +216,7 @@ const paths = {
             },
           },
         },
-        ...reponsesCommunes,
+        500: reponsesCommunes[500],
       },
     },
   },

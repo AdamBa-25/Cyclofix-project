@@ -4,37 +4,36 @@
 // Propriétaire : Valentin BEURET. Séparé de reset.service pour que la logique
 // de la clé du comptoir ne se mélange pas à celle des codes.
 
+const crypto = require('node:crypto');
 const config = require('../config');
 const resetService = require('./reset.service');
+const { normaliserEmail } = require('./user.service');
 
 /**
- * TODO(Valentin BEURET) — Q18
- * Entrée  : cleFournie (string|null) — valeur de l'en-tête X-Cle-Comptoir
- * Sortie  : boolean — true si la clé correspond à config.cleComptoir.
- * Règle   : comparaison à temps constant (crypto.timingSafeEqual) après
- *           vérification que les deux chaînes ont la même longueur.
- * Piège   : la clé vient de la configuration (.env), JAMAIS du code, et ne doit
- *           jamais être renvoyée dans une réponse ni journalisée.
+ * Q18 — Compare la clé reçue à celle de la configuration, à temps constant.
  * @param {string|null} cleFournie
  * @returns {boolean}
  */
 function cleComptoirValide(cleFournie) {
-  // TODO(Valentin BEURET, Q18) : implémentation à écrire.
-  void cleFournie;
+  if (typeof cleFournie !== 'string') {
+    return false;
+  }
+  const recue = Buffer.from(cleFournie);
+  const attendue = Buffer.from(config.cleComptoir);
+  // timingSafeEqual exige deux tampons de même taille (en octets).
+  return recue.length === attendue.length && crypto.timingSafeEqual(recue, attendue);
 }
 
 /**
- * TODO(Valentin BEURET) — Q18
- * Entrée  : email (string)
- * Sortie  : Promise<{ email: string, code: string, expireLe: Date } | null>
- * Rôle    : prépare la réponse JSON de /api/comptoir/code à partir du code actif.
- * Piège   : ne renvoyer ni identifiant interne ni hash ; normaliser l'email.
+ * Q18 — Réponse de l'outil du comptoir : l'email, le code et son heure de fin,
+ * rien d'autre.
  * @param {string} email
  * @returns {Promise<{ email: string, code: string, expireLe: Date } | null>}
  */
 async function lireCodePourComptoir(email) {
-  // TODO(Valentin BEURET, Q18) : s'appuyer sur resetService.trouverCodeActif.
-  void email;
+  const emailNormalise = normaliserEmail(email);
+  const actif = await resetService.trouverCodeActif(emailNormalise);
+  return actif ? { email: emailNormalise, ...actif } : null;
 }
 
 module.exports = {

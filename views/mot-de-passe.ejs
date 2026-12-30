@@ -1,23 +1,43 @@
 <section class="carte">
   <h1>Changer mon mot de passe</h1>
 
-  <%#
-    TODO(Valentin BEURET, Q13, Q14)
-    Formulaire à écrire. Champs :
-      - motDePasseActuel ;
-      - nouveauMotDePasse, confirmationNouveauMotDePasse
-        (10 caractères dont 1 chiffre, comme à l'inscription).
-    En cas d'erreur : ne jamais réafficher les mots de passe.
-    Succès : les autres sessions sont fermées, la session courante reste ouverte.
-  %>
-  <div class="todo">
-    <p><strong>TODO(Valentin BEURET)</strong> — formulaire à construire (Q13, Q14).</p>
-    <p>Champs prévus : mot de passe actuel, nouveau mot de passe, confirmation.</p>
-  </div>
+  <% if (message) { %>
+    <p class="message" role="status"><%= message %></p>
+  <% } %>
 
   <form method="post" action="/mot-de-passe" novalidate>
-    <%# Les champs seront ajoutés par Valentin. Aucun champ pour l'instant. %>
-    <button type="submit" class="bouton" disabled>Changer mon mot de passe (à faire)</button>
+    <label for="motDePasseActuel">Mot de passe actuel</label>
+    <input
+      id="motDePasseActuel"
+      name="motDePasseActuel"
+      type="password"
+      autocomplete="current-password"
+      required
+    >
+    <% if (erreurs.motDePasseActuel) { %><p class="erreur" role="alert"><%= erreurs.motDePasseActuel %></p><% } %>
+
+    <label for="nouveauMotDePasse">Nouveau mot de passe</label>
+    <input
+      id="nouveauMotDePasse"
+      name="nouveauMotDePasse"
+      type="password"
+      autocomplete="new-password"
+      required
+    >
+    <p class="note">Au moins 10 caractères, dont au moins un chiffre.</p>
+    <% if (erreurs.nouveauMotDePasse) { %><p class="erreur" role="alert"><%= erreurs.nouveauMotDePasse %></p><% } %>
+
+    <label for="confirmationNouveauMotDePasse">Confirmer le nouveau mot de passe</label>
+    <input
+      id="confirmationNouveauMotDePasse"
+      name="confirmationNouveauMotDePasse"
+      type="password"
+      autocomplete="new-password"
+      required
+    >
+    <% if (erreurs.confirmationNouveauMotDePasse) { %><p class="erreur" role="alert"><%= erreurs.confirmationNouveauMotDePasse %></p><% } %>
+
+    <p><button type="submit" class="bouton">Changer mon mot de passe</button></p>
   </form>
 
   <p><a href="/espace">Retour à mon compte</a></p>
