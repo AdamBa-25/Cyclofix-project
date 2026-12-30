@@ -13,8 +13,9 @@ const pool = require('../db');
 
 /**
  * Q7, Q8, Q12 — Régénère l'identifiant de session (anti-fixation).
- * Le contenu utile (userId, retour) est recopié explicitement : Express vide la
- * session lors de la régénération et il ne faut PAS recopier le reste.
+ * Seul `userId` est recopié explicitement : Express vide la session lors de la
+ * régénération. `retour` disparaît volontairement (README §7.1) ; la connexion
+ * lit l'adresse de retour avant d'appeler cette fonction.
  * @param {import('express').Request} req
  * @returns {Promise<void>}
  */
@@ -22,7 +23,6 @@ function regenererSession(req) {
   return new Promise((resolve, reject) => {
     const session = req.session;
     const userId = session ? session.userId : undefined;
-    const retour = session ? session.retour : undefined;
 
     req.session.regenerate((erreur) => {
       if (erreur) {
@@ -31,9 +31,6 @@ function regenererSession(req) {
       }
       if (userId !== undefined) {
         req.session.userId = userId;
-      }
-      if (retour !== undefined) {
-        req.session.retour = retour;
       }
       resolve();
     });

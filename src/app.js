@@ -78,7 +78,7 @@ app.use(chargerUtilisateur);
 // Q21 : protection CSRF — vérification de l'origine sur chaque POST/PUT/PATCH/DELETE.
 app.use(verifierOrigine);
 
-// Routes. Les pages non écrites répondent encore 501 « À faire ».
+// Routes. Toutes les pages du cahier des charges sont branchées.
 app.use('/', publicRoutes);
 app.use('/', authRoutes);
 app.use('/', accountRoutes);

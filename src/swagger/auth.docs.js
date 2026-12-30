@@ -2,7 +2,7 @@
 
 // Documentation OpenAPI des routes d'Adam BAJIC.
 // Chaque route implémentée y figure avec ses entrées, ses réponses et ses codes
-// d'erreur (Q21). Les routes encore en 501 sont documentées comme telles.
+// d'erreur (Q21).
 
 const pageHtml = { 'text/html': {} };
 
